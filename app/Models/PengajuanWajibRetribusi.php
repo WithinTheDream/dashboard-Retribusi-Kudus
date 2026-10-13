@@ -45,4 +45,9 @@ class PengajuanWajibRetribusi extends Model
     {
         return $this->hasOne(WajibRetribusi::class, 'pengajuan_id');
     }
+
+    public function tps()
+    {
+        return $this->belongsTo(Tps::class, 'tps_id');
+    }
 }

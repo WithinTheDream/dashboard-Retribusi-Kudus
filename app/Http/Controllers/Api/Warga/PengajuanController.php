@@ -9,6 +9,7 @@ use App\Models\DokumenPengajuan;
 use App\Models\HistoriPengajuan;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Storage;
+use App\Services\TpsAssignmentService;
 
 class PengajuanController extends Controller
 {
@@ -51,6 +52,14 @@ class PengajuanController extends Controller
             $countToday = PengajuanWajibRetribusi::whereDate('created_at', today())->count() + 1;
             $noPengajuan = 'REG-' . date('Ymd') . '-' . str_pad($countToday, 4, '0', STR_PAD_LEFT);
 
+            // Cari TPS terdekat berdasarkan koordinat/desa/kecamatan
+            $closestTps = app(TpsAssignmentService::class)->findClosestTps(
+                $validated['lat'] ?? null,
+                $validated['lokasi_long'] ?? null,
+                $validated['kecamatan_id'],
+                $validated['desa_id']
+            );
+
             $pengajuan = PengajuanWajibRetribusi::create([
                 'nomor_pengajuan'    => $noPengajuan,
                 'user_id'            => $user->id,
@@ -60,6 +69,7 @@ class PengajuanController extends Controller
                 'nama_usaha'         => $validated['nama_usaha'] ?? null,
                 'kecamatan_id'       => $validated['kecamatan_id'],
                 'desa_id'            => $validated['desa_id'],
+                'tps_id'             => $closestTps?->id,
                 'alamat'             => $validated['alamat'],
                 'rt'                 => $validated['rt'],
                 'rw'                 => $validated['rw'],

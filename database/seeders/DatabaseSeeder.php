@@ -19,6 +19,7 @@ class DatabaseSeeder extends Seeder
             JenisRetribusiSeeder::class,
             DesaSeeder::class,
             TarifSeeder::class,
+            TpsSeeder::class,
         ]);
     }
 }

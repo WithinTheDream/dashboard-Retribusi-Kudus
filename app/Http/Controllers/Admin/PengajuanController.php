@@ -12,6 +12,7 @@ use App\Models\WajibRetribusi;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Support\Facades\DB;
+use App\Services\TpsAssignmentService;
 
 class PengajuanController extends Controller
 {
@@ -89,7 +90,14 @@ class PengajuanController extends Controller
 
             if ($validated['status_pengajuan'] === 'disetujui') {
                 $kodeWR = 'WR-' . date('Ym') . '-' . str_pad($pengajuan->id, 4, '0', STR_PAD_LEFT);
-                WajibRetribusi::firstOrCreate(
+                $closestTps = app(TpsAssignmentService::class)->findClosestTps(
+                    $pengajuan->lat,
+                    $pengajuan->lokasi_long,
+                    $pengajuan->kecamatan_id,
+                    $pengajuan->desa_id
+                );
+
+                $wr = WajibRetribusi::firstOrCreate(
                     ['pengajuan_id' => $pengajuan->id],
                     [
                         'kode'               => $kodeWR,
@@ -100,6 +108,7 @@ class PengajuanController extends Controller
                         'nama_usaha'         => $pengajuan->nama_usaha,
                         'kecamatan_id'       => $pengajuan->kecamatan_id,
                         'desa_id'            => $pengajuan->desa_id,
+                        'tps_id'             => $closestTps?->id,
                         'alamat'             => $pengajuan->alamat,
                         'rt'                 => $pengajuan->rt,
                         'rw'                 => $pengajuan->rw,
@@ -111,6 +120,8 @@ class PengajuanController extends Controller
                         'status_aktif'       => true,
                     ]
                 );
+
+                $pengajuan->update(['tps_id' => $closestTps?->id]);
             }
         });
 
@@ -196,7 +207,14 @@ class PengajuanController extends Controller
             // Jika disetujui, otomatis buat data Wajib Retribusi jika belum ada
             if ($validated['status_pengajuan'] === 'disetujui') {
                 $kodeWR = 'WR-' . date('Ym') . '-' . str_pad($pengajuan->id, 4, '0', STR_PAD_LEFT);
-                WajibRetribusi::firstOrCreate(
+                $closestTps = app(TpsAssignmentService::class)->findClosestTps(
+                    $pengajuan->lat,
+                    $pengajuan->lokasi_long,
+                    $pengajuan->kecamatan_id,
+                    $pengajuan->desa_id
+                );
+
+                $wr = WajibRetribusi::firstOrCreate(
                     ['pengajuan_id' => $pengajuan->id],
                     [
                         'kode'               => $kodeWR,
@@ -207,6 +225,7 @@ class PengajuanController extends Controller
                         'nama_usaha'         => $pengajuan->nama_usaha,
                         'kecamatan_id'       => $pengajuan->kecamatan_id,
                         'desa_id'            => $pengajuan->desa_id,
+                        'tps_id'             => $closestTps?->id,
                         'alamat'             => $pengajuan->alamat,
                         'rt'                 => $pengajuan->rt,
                         'rw'                 => $pengajuan->rw,
@@ -218,6 +237,8 @@ class PengajuanController extends Controller
                         'status_aktif'       => true,
                     ]
                 );
+
+                $pengajuan->update(['tps_id' => $closestTps?->id]);
             }
         });
 

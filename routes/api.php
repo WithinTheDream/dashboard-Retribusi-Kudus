@@ -13,12 +13,14 @@ Route::prefix('mobile')->group(function () {
         Route::get('/jenis-retribusi', [MasterDataController::class, 'jenisRetribusi']);
         Route::get('/kecamatan', [MasterDataController::class, 'kecamatan']);
         Route::get('/desa/{kecamatanId}', [MasterDataController::class, 'desa']);
+        Route::get('/tps', [MasterDataController::class, 'tps']);
     });
 
     // Public Auth routes
     Route::post('/login', [AuthController::class, 'login']);
     Route::post('/register', [\App\Http\Controllers\Api\Auth\RegisterController::class, 'register']);
-    Route::get('/banners', [\App\Http\Controllers\Api\BannerApiController::class, 'index']);
+    // Public Midtrans Webhook Callback
+    Route::post('/midtrans/notification', [\App\Http\Controllers\Api\Warga\MidtransPaymentController::class, 'notificationCallback']);
 
     // Protected routes (Butuh Token)
     Route::middleware('auth:sanctum')->group(function () {
@@ -30,6 +32,9 @@ Route::prefix('mobile')->group(function () {
             Route::get('/dashboard', [\App\Http\Controllers\Api\Warga\WargaDashboardController::class, 'index']);
             Route::post('/pengajuan', [PengajuanController::class, 'store']);
             Route::get('/pengajuan/status', [PengajuanController::class, 'status']);
+            // Midtrans Online Payment
+            Route::post('/pembayaran/midtrans/snap-token', [\App\Http\Controllers\Api\Warga\MidtransPaymentController::class, 'createSnapToken']);
+            Route::post('/pembayaran/midtrans/finish', [\App\Http\Controllers\Api\Warga\MidtransPaymentController::class, 'finishPayment']);
         });
         
         // Petugas Endpoints
@@ -38,6 +43,15 @@ Route::prefix('mobile')->group(function () {
             Route::post('/pembayaran/tunai', [\App\Http\Controllers\Api\Petugas\PembayaranController::class, 'tunai']);
             Route::get('/setoran/rekap', [\App\Http\Controllers\Api\Petugas\SetoranController::class, 'rekap']);
             Route::post('/setoran/submit', [\App\Http\Controllers\Api\Petugas\SetoranController::class, 'submit']);
+
+            // Pengambilan Sampah & Rute TPS / Warga
+            Route::get('/tps', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'index']);
+            Route::get('/tps/{id}', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'show']);
+            Route::get('/rute-warga', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'daftarWargaRute']);
+            Route::post('/tps/scan-qr', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'scanQr']);
+            Route::post('/scan-qr', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'scanQr']);
+            Route::get('/pengambilan-sampah', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'riwayat']);
+            Route::post('/pengambilan-sampah', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'store']);
         });
     });
 });

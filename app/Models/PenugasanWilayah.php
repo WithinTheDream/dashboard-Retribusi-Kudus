@@ -26,4 +26,9 @@ class PenugasanWilayah extends Model
     {
         return $this->belongsTo(Desa::class);
     }
+
+    public function tps(): BelongsTo
+    {
+        return $this->belongsTo(Tps::class, 'tps_id');
+    }
 }
