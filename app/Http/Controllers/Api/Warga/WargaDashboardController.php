@@ -15,7 +15,7 @@ class WargaDashboardController extends Controller
     {
         $user = $request->user();
 
-        $wajibRetribusi = WajibRetribusi::with(['kecamatan', 'desa', 'jenisRetribusi', 'tps.kecamatan', 'tps.desa'])
+        $wajibRetribusi = WajibRetribusi::with(['user', 'kecamatan', 'desa', 'jenisRetribusi', 'tps.kecamatan', 'tps.desa'])
             ->where('user_id', $user->id)
             ->first();
 
@@ -49,6 +49,10 @@ class WargaDashboardController extends Controller
         // Koordinat warga
         $wargaLat = $wajibRetribusi->getEffectiveLatitude();
         $wargaLng = $wajibRetribusi->getEffectiveLongitude();
+
+        // Siklus Pengambilan Status
+        $siklusService = app(\App\Services\SiklusPengambilanService::class);
+        $statusPengambilan = $siklusService->hitungStatus($wajibRetribusi);
 
         // Info TPS yang ditugaskan ke warga ini
         $infoTps = null;
@@ -156,7 +160,8 @@ class WargaDashboardController extends Controller
             'data' => [
                 'profil'                     => $wajibRetribusi,
                 'warga_qr_code'              => $wajibRetribusi->qr_code,
-                'rumah_diambil_hari_ini'     => $pengambilanRumahHariIni !== null,
+                'status_pengambilan'         => $statusPengambilan,
+                'rumah_diambil_hari_ini'     => $statusPengambilan['sudah_diambil'],
                 'pengambilan_rumah_hari_ini' => $pengambilanRumahHariIni ? [
                     'id'            => $pengambilanRumahHariIni->id,
                     'jam_ambil'     => $pengambilanRumahHariIni->jam_ambil,

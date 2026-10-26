@@ -248,6 +248,20 @@ class PengajuanController extends Controller
 
                 $pengajuan->update(['tps_id' => $closestTps?->id]);
             }
+
+            // Kirim Push Notifikasi FCM ke pemohon jika disetujui
+            if ($validated['status_pengajuan'] === 'disetujui' && $pengajuan->user) {
+                try {
+                    app(\App\Services\FcmNotificationService::class)->sendToUser(
+                        $pengajuan->user,
+                        'Pengajuan Retribusi Disetujui! 🎉',
+                        'Selamat, pendaftaran retribusi Anda telah disetujui oleh Dinas. Status Anda sekarang Aktif.',
+                        ['type' => 'pengajuan_disetujui', 'pengajuan_id' => (string) $pengajuan->id]
+                    );
+                } catch (\Throwable $e) {
+                    \Illuminate\Support\Facades\Log::warning('FCM Approval Error: ' . $e->getMessage());
+                }
+            }
         });
 
         return redirect()

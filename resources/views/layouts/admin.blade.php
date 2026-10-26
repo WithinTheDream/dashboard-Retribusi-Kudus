@@ -440,6 +440,12 @@
                                 Banner Slideshow
                             </a>
                         @endif
+
+                        @if(auth()->user()->isSuperAdmin() || auth()->user()->hasRole('admin_dinas') || auth()->user()->role === 'admin_dinas')
+                            <a href="{{ route('admin.pengaturan.index') }}" class="sub-nav-item {{ request()->routeIs('admin.pengaturan.*') ? 'active' : '' }}">
+                                Siklus Pengambilan
+                            </a>
+                        @endif
                     </div>
                 </div>
             @endif

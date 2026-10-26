@@ -22,6 +22,7 @@ class User extends Authenticatable
         'password',
         'role',
         'role_id',
+        'fcm_token',
     ];
 
     protected $hidden = [

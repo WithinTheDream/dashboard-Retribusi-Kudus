@@ -156,6 +156,8 @@ class PengambilanSampahController extends Controller
                 ->latest()
                 ->first();
 
+            $statusSiklus = app(\App\Services\SiklusPengambilanService::class)->hitungStatus($warga);
+
             return response()->json([
                 'success' => true,
                 'message' => 'QR Code tempat sampah warga berhasil divalidasi.',
@@ -176,8 +178,12 @@ class PengambilanSampahController extends Controller
                         'jenis'          => $warga->jenisRetribusi?->nama_jenis ?? 'Retribusi Rumah Tangga',
                     ],
                     'tps'                   => $warga->tps,
-                    'sudah_diambil_hari_ini'=> $pengambilanHariIni !== null,
+                    'status_pengambilan'    => $statusSiklus,
+                    'sudah_diambil_hari_ini'=> $statusSiklus['sudah_diambil'],
                     'pengambilan_hari_ini'  => $pengambilanHariIni,
+                    'peringatan_siklus'     => $statusSiklus['sudah_diambil']
+                        ? 'Perhatian: Sampah warga ini sudah diambil dalam siklus berjalan (' . $statusSiklus['terakhir_diambil_teks'] . '). Catat lagi jika ada sampah tambahan.'
+                        : null,
                 ]
             ]);
         }
@@ -223,6 +229,7 @@ class PengambilanSampahController extends Controller
     {
         $tpsId = $request->query('tps_id');
         $today = Carbon::today()->toDateString();
+        $siklusService = app(\App\Services\SiklusPengambilanService::class);
 
         $query = \App\Models\WajibRetribusi::with(['desa', 'kecamatan', 'tps']);
 
@@ -230,39 +237,58 @@ class PengambilanSampahController extends Controller
             $query->where('tps_id', $tpsId);
         }
 
-        $wargas = $query->limit(50)->get();
+        $wargas = $query->limit(100)->get();
 
-        $data = $wargas->map(function ($w) use ($today) {
+        $priorityMap = [
+            'terlambat'    => 1,
+            'belum_pernah' => 2,
+            'menunggu'     => 3,
+            'sudah_diambil'=> 4,
+        ];
+
+        $data = $wargas->map(function ($w) use ($today, $siklusService, $priorityMap) {
             $ambilHariIni = PengambilanSampah::with('petugas:id,nama_lengkap')
                 ->where('wajib_retribusi_id', $w->id)
                 ->whereDate('tanggal_ambil', $today)
                 ->latest()
                 ->first();
 
+            $statusSiklus = $siklusService->hitungStatus($w);
+
             return [
-                'id'                   => $w->id,
-                'kode'                 => $w->kode,
-                'qr_code'              => $w->qr_code,
-                'nama_lengkap'         => $w->nama_lengkap,
-                'alamat'               => $w->alamat,
-                'rt'                   => $w->rt,
-                'rw'                   => $w->rw,
-                'desa'                 => $w->desa?->desa,
-                'kecamatan'            => $w->kecamatan?->kecamatan,
-                'tps_id'               => $w->tps_id,
-                'nama_tps'             => $w->tps?->nama_tps,
-                'sudah_diambil_hari_ini'=> $ambilHariIni !== null,
-                'pengambilan_terakhir' => $ambilHariIni ? [
+                'id'                    => $w->id,
+                'kode'                  => $w->kode,
+                'qr_code'               => $w->qr_code,
+                'nama_lengkap'          => $w->nama_lengkap,
+                'nama_usaha'            => $w->nama_usaha,
+                'alamat'                => $w->alamat,
+                'rt'                    => $w->rt,
+                'rw'                    => $w->rw,
+                'no_hp'                 => $w->no_hp,
+                'desa'                  => $w->desa?->desa,
+                'kecamatan'             => $w->kecamatan?->kecamatan,
+                'tps_id'                => $w->tps_id,
+                'nama_tps'              => $w->tps?->nama_tps,
+                'status_pengambilan'    => $statusSiklus,
+                'status'                => $statusSiklus['status'],
+                'label'                 => $statusSiklus['label'],
+                'warna'                 => $statusSiklus['warna'],
+                'sudah_diambil_hari_ini'=> $statusSiklus['sudah_diambil'],
+                'prioritas'             => $priorityMap[$statusSiklus['status']] ?? 5,
+                'pengambilan_terakhir'  => $ambilHariIni ? [
                     'jam_ambil'     => $ambilHariIni->jam_ambil,
                     'volume_sampah' => $ambilHariIni->volume_sampah,
                     'petugas'       => $ambilHariIni->petugas?->nama_lengkap,
-                ] : null,
+                ] : $statusSiklus['pengambilan_terakhir'],
             ];
         });
 
+        // Urutkan berdasarkan prioritas: Terlambat -> Belum Pernah -> Menunggu -> Sudah Diambil
+        $sortedData = $data->sortBy('prioritas')->values();
+
         return response()->json([
             'success' => true,
-            'data'    => $data,
+            'data'    => $sortedData,
         ]);
     }
 
@@ -319,6 +345,27 @@ class PengambilanSampahController extends Controller
             'foto_bukti'        => $fotoPath,
             'metode_verifikasi' => $validated['metode_verifikasi'] ?? 'qr_scan',
         ]);
+
+        // Kirim Push Notifikasi FCM ke HP Warga jika ada wajib_retribusi_id
+        if ($wajibRetribusiId) {
+            try {
+                $warga = \App\Models\WajibRetribusi::with('user')->find($wajibRetribusiId);
+                if ($warga && $warga->user) {
+                    $jam = Carbon::now()->format('H:i');
+                    app(\App\Services\FcmNotificationService::class)->sendToUser(
+                        $warga->user,
+                        'Sampah Rumah Anda Telah Diambil 🚛',
+                        "Petugas telah selesai mengambil sampah di rumah Anda pada pukul {$jam} WIB.",
+                        [
+                            'type' => 'pengambilan_sampah',
+                            'wajib_retribusi_id' => (string) $wajibRetribusiId,
+                        ]
+                    );
+                }
+            } catch (\Throwable $e) {
+                \Illuminate\Support\Facades\Log::warning("FCM Notification Error: " . $e->getMessage());
+            }
+        }
 
         return response()->json([
             'success' => true,

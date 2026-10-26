@@ -132,4 +132,14 @@ Route::middleware(['auth', 'admin'])
             \App\Http\Controllers\Admin\BannerController::class
         )->except(['show']);
 
+        // 10. Pengaturan Siklus Pengambilan Sampah
+        Route::get(
+            'pengaturan',
+            [\App\Http\Controllers\Admin\SettingController::class, 'index']
+        )->name('pengaturan.index');
+        Route::post(
+            'pengaturan',
+            [\App\Http\Controllers\Admin\SettingController::class, 'update']
+        )->name('pengaturan.update');
+
 });

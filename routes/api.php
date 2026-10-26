@@ -26,6 +26,7 @@ Route::prefix('mobile')->group(function () {
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/profile', [AuthController::class, 'profile']);
         Route::post('/logout', [AuthController::class, 'logout']);
+        Route::post('/fcm-token', [AuthController::class, 'updateFcmToken']);
         
         // Warga Endpoints
         Route::prefix('warga')->group(function () {
