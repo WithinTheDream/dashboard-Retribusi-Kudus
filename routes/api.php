@@ -49,6 +49,7 @@ Route::prefix('mobile')->group(function () {
             Route::get('/tps', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'index']);
             Route::get('/tps/{id}', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'show']);
             Route::get('/rute-warga', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'daftarWargaRute']);
+            Route::get('/daftar-warga-rute', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'daftarWargaRute']);
             Route::post('/tps/scan-qr', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'scanQr']);
             Route::post('/scan-qr', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'scanQr']);
             Route::get('/pengambilan-sampah', [\App\Http\Controllers\Api\Petugas\PengambilanSampahController::class, 'riwayat']);
