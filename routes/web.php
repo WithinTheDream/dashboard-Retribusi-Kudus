@@ -142,4 +142,10 @@ Route::middleware(['auth', 'admin'])
             [\App\Http\Controllers\Admin\SettingController::class, 'update']
         )->name('pengaturan.update');
 
+        // 11. Komunikasi: Broadcast Pengumuman Push Notification
+        Route::resource(
+            'broadcast',
+            \App\Http\Controllers\Admin\BroadcastNotificationController::class
+        )->only(['index', 'create', 'store']);
+
 });
