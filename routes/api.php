@@ -39,6 +39,7 @@ Route::prefix('mobile')->group(function () {
         Route::prefix('warga')->group(function () {
             Route::get('/dashboard', [\App\Http\Controllers\Api\Warga\WargaDashboardController::class, 'index']);
             Route::post('/pengajuan', [PengajuanController::class, 'store']);
+            Route::post('/pengajuan/{id}/perbaiki', [PengajuanController::class, 'update']);
             Route::get('/pengajuan/status', [PengajuanController::class, 'status']);
             // Midtrans Online Payment
             Route::post('/pembayaran/midtrans/snap-token', [\App\Http\Controllers\Api\Warga\MidtransPaymentController::class, 'createSnapToken']);
