@@ -4,143 +4,139 @@
 @section('page-title', 'Pengaturan Siklus Pengambilan Sampah')
 
 @section('content')
-<div style="max-width: 1000px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;">
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Siklus Pengambilan Sampah</h1>
+        <p class="page-subtitle">Atur interval pengambilan global dan override khusus untuk wilayah TPS tertentu.</p>
+    </div>
+</div>
 
-    <!-- Info Box: Cara Kerja Siklus & Mode Testing -->
-    <div style="background: linear-gradient(135deg, #ecfdf5 0%, #f0fdf4 100%); border: 1.5px solid #a7f3d0; border-radius: 12px; padding: 20px;">
-        <div style="display: flex; gap: 14px; align-items: flex-start;">
-            <div style="background: #059669; color: white; width: 36px; height: 36px; border-radius: 50%; display: flex; align-items: center; justify-content: center; flex-shrink: 0; font-size: 18px;">
-                💡
-            </div>
-            <div>
-                <h4 style="margin: 0 0 6px 0; color: #065f46; font-size: 15px; font-weight: 700;">Konsep Siklus Pengambilan Sampah Warga</h4>
-                <p style="margin: 0 0 8px 0; color: #047857; font-size: 13px; line-height: 1.5;">
-                    Status pengambilan sampah <strong>tidak di-reset harian</strong>, melainkan dihitung secara dinamis dari tanggal & jam petugas terakhir men-scan/mencatat pengambilan di rumah warga.
-                </p>
-                <div style="background: rgba(255,255,255,0.7); border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #065f46;">
-                    <strong>⚙️ Tips Testing Instan:</strong> Anda dapat mengubah satuan dari <code>Hari</code> menjadi <code>Menit (Testing / Demo)</code> dan set interval misalnya <strong>2 Menit</strong>. Dalam 2 menit setelah dicatat petugas, status di aplikasi Warga akan otomatis berganti dari <em>"Sudah Diambil"</em> menjadi <em>"Menunggu Siklus Berikutnya"</em> tanpa perlu menunggu berhari-hari!
+<div class="ui-alert ui-alert-success">
+    <strong>Konsep Siklus Dinamis:</strong> Status pengambilan sampah dihitung dari waktu terakhir petugas melakukan scan/pencatatan di rumah warga.
+    <div style="margin-block-start: 6px; font-size: 12.5px;">
+        <strong>Tips Testing Instan:</strong> Ubah satuan ke <code>Menit (Mode Simulasi / Testing)</code> dengan interval misal <strong>2</strong> menit untuk langsung menguji auto-reset status di aplikasi Warga.
+    </div>
+</div>
+
+@if($errors->any())
+    <div class="ui-alert ui-alert-error">
+        <strong>Terdapat kesalahan input:</strong>
+        <ul>
+            @foreach($errors->all() as $err)
+                <li>{{ $err }}</li>
+            @endforeach
+        </ul>
+    </div>
+@endif
+
+<form action="{{ route('admin.pengaturan.update') }}" method="POST">
+    @csrf
+
+    <div class="ui-card">
+        <div class="ui-card-head">
+            <h2 class="ui-card-title">Pengaturan Siklus Global (Default Kabupaten Kudus)</h2>
+            <span class="badge badge-emerald">Global Config</span>
+        </div>
+        <div class="ui-card-body">
+            <div class="form-grid cols-3">
+                <div class="form-group">
+                    <label class="form-label" for="siklus_nilai">Interval Pengambilan Sampah <span class="req">*</span></label>
+                    <input type="number" id="siklus_nilai" name="siklus_pengambilan_nilai" value="{{ old('siklus_pengambilan_nilai', $siklusNilai) }}" min="1" max="365" required class="form-control tabular">
+                    <span class="form-hint">Rekomendasi operasional normal: <strong>14</strong> (2 minggu).</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="siklus_satuan">Satuan Siklus (Mode) <span class="req">*</span></label>
+                    <select id="siklus_satuan" name="siklus_pengambilan_satuan" required class="form-select">
+                        <option value="hari" {{ old('siklus_pengambilan_satuan', $siklusSatuan) === 'hari' ? 'selected' : '' }}>Hari (Mode Operasional Normal)</option>
+                        <option value="menit" {{ old('siklus_pengambilan_satuan', $siklusSatuan) === 'menit' ? 'selected' : '' }}>Menit (Mode Simulasi / Testing Cepat)</option>
+                    </select>
+                    <span class="form-hint">Pilih <code>Menit</code> saat mendemokan perubahan siklus secara instan.</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="toleransi_hari">Toleransi Terlambat (Hari) <span class="req">*</span></label>
+                    <input type="number" id="toleransi_hari" name="toleransi_terlambat_hari" value="{{ old('toleransi_terlambat_hari', $toleransiHari) }}" min="0" max="30" required class="form-control tabular">
+                    <span class="form-hint">Melewati batas ini akan ditandai <strong style="color: var(--danger);">Terlambat / Prioritas</strong> di aplikasi petugas.</span>
                 </div>
             </div>
         </div>
     </div>
 
-    @if(session('success'))
-        <div style="background: #dcfce7; border: 1px solid #86efac; color: #166534; padding: 12px 18px; border-radius: 8px; font-size: 14px; font-weight: 600;">
-            ✓ {{ session('success') }}
+    <div class="ui-card">
+        <div class="ui-card-head">
+            <div>
+                <h2 class="ui-card-title">Kontak & Informasi Layanan Publik (Aplikasi Mobile)</h2>
+                <p class="panel-subtitle">Ditampilkan secara otomatis di halaman Pusat Bantuan & FAQ pada aplikasi warga/petugas.</p>
+            </div>
+            <span class="badge badge-sky">Mobile Sync</span>
         </div>
-    @endif
-
-    @if($errors->any())
-        <div style="background: #fee2e2; border: 1px solid #fca5a5; color: #991b1b; padding: 12px 18px; border-radius: 8px; font-size: 14px;">
-            <ul style="margin: 0; padding-left: 20px;">
-                @foreach($errors->all() as $err)
-                    <li>{{ $err }}</li>
-                @endforeach
-            </ul>
-        </div>
-    @endif
-
-    <form action="{{ route('admin.pengaturan.update') }}" method="POST">
-        @csrf
-
-        <!-- 1. PENGATURAN GLOBAL -->
-        <div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px;">
-            <h3 style="font-size: 16px; font-weight: 700; color: #1f2937; margin: 0 0 16px 0; display: flex; align-items: center; gap: 8px;">
-                <span>🌐</span> Pengaturan Siklus Global (Default Kabupaten Kudus)
-            </h3>
-
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px;">
-                <!-- Interval Nilai -->
-                <div>
-                    <label style="display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">
-                        Interval Pengambilan Sampah
-                    </label>
-                    <input type="number" name="siklus_pengambilan_nilai" value="{{ old('siklus_pengambilan_nilai', $siklusNilai) }}" min="1" max="365" required
-                        style="width: 100%; padding: 10px 14px; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 14px;">
-                    <span style="font-size: 12px; color: #6b7280; display: block; margin-top: 4px;">Rekomendasi normal: <strong>14</strong> (2 minggu).</span>
+        <div class="ui-card-body">
+            <div class="form-grid cols-2">
+                <div class="form-group">
+                    <label class="form-label" for="nama_instansi">Nama Instansi / Dinas</label>
+                    <input type="text" id="nama_instansi" name="nama_instansi" value="{{ old('nama_instansi', $namaInstansi) }}" class="form-control">
                 </div>
-
-                <!-- Satuan Interval -->
-                <div>
-                    <label style="display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">
-                        Satuan Siklus (Mode)
-                    </label>
-                    <select name="siklus_pengambilan_satuan" required
-                        style="width: 100%; padding: 10px 14px; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 14px; background: white;">
-                        <option value="hari" {{ old('siklus_pengambilan_satuan', $siklusSatuan) === 'hari' ? 'selected' : '' }}>
-                            🗓️ Hari (Mode Operasional Normal)
-                        </option>
-                        <option value="menit" {{ old('siklus_pengambilan_satuan', $siklusSatuan) === 'menit' ? 'selected' : '' }}>
-                            ⚡ Menit (Mode Simulasi / Testing Cepat)
-                        </option>
-                    </select>
-                    <span style="font-size: 12px; color: #6b7280; display: block; margin-top: 4px;">Pilih <code>Menit</code> saat Anda ingin mendemokan perubahan siklus langsung.</span>
+                <div class="form-group">
+                    <label class="form-label" for="kontak_wa">Nomor WhatsApp Resmi (Format 628...)</label>
+                    <input type="text" id="kontak_wa" name="kontak_wa" value="{{ old('kontak_wa', $kontakWa) }}" placeholder="6281234567890" class="form-control tabular">
                 </div>
-
-                <!-- Batas Toleransi Terlambat -->
-                <div>
-                    <label style="display: block; font-size: 13px; font-weight: 600; color: #374151; margin-bottom: 6px;">
-                        Toleransi Terlambat (Hari)
-                    </label>
-                    <input type="number" name="toleransi_terlambat_hari" value="{{ old('toleransi_terlambat_hari', $toleransiHari) }}" min="0" max="30" required
-                        style="width: 100%; padding: 10px 14px; border: 1.5px solid #d1d5db; border-radius: 8px; font-size: 14px;">
-                    <span style="font-size: 12px; color: #6b7280; display: block; margin-top: 4px;">Jika lewat dari hari toleransi, status di petugas jadi <span style="color: #dc2626; font-weight: 600;">Terlambat / Prioritas</span>.</span>
+                <div class="form-group">
+                    <label class="form-label" for="kontak_email">Email Pengaduan Resmi</label>
+                    <input type="email" id="kontak_email" name="kontak_email" value="{{ old('kontak_email', $kontakEmail) }}" class="form-control">
+                </div>
+                <div class="form-group">
+                    <label class="form-label" for="jam_operasional">Jam Operasional</label>
+                    <input type="text" id="jam_operasional" name="jam_operasional" value="{{ old('jam_operasional', $jamOperasional) }}" class="form-control">
+                </div>
+                <div class="form-group" style="grid-column: 1 / -1;">
+                    <label class="form-label" for="alamat_kantor">Alamat Kantor Dinas</label>
+                    <input type="text" id="alamat_kantor" name="alamat_kantor" value="{{ old('alamat_kantor', $alamatKantor) }}" class="form-control">
                 </div>
             </div>
         </div>
+    </div>
 
-        <!-- 2. PENGATURAN KHUSUS PER TPS (OVERRIDE) -->
-        <div style="background: white; padding: 25px; border-radius: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 24px;">
-            <div style="margin-bottom: 16px;">
-                <h3 style="font-size: 16px; font-weight: 700; color: #1f2937; margin: 0 0 4px 0; display: flex; align-items: center; gap: 8px;">
-                    <span>🏢</span> Override Siklus Khusus TPS Tertentu (Opsional)
-                </h3>
-                <p style="margin: 0; font-size: 13px; color: #6b7280;">
-                    Jika ada wilayah TPS padat penduduk yang pengangkutannya lebih sering (misal: TPS Purwosari di Kota Kudus setiap 7 hari), Anda bisa mengisinya di sini. Kosongkan untuk mengikuti aturan global.
-                </p>
+    <div class="ui-card">
+        <div class="ui-card-head">
+            <div>
+                <h2 class="ui-card-title">Override Siklus Khusus Per TPS (Opsional)</h2>
+                <p class="panel-subtitle">Kosongkan kolom interval jika TPS mengikuti aturan global ({{ $siklusNilai }} {{ $siklusSatuan }}).</p>
             </div>
-
-            <div style="overflow-x: auto;">
-                <table style="width: 100%; border-collapse: collapse; font-size: 13px;">
-                    <thead>
-                        <tr style="background: #f8fafc; border-bottom: 2px solid #e2e8f0; text-align: left;">
-                            <th style="padding: 10px 12px; width: 60px;">Kode</th>
-                            <th style="padding: 10px 12px;">Nama TPS</th>
-                            <th style="padding: 10px 12px;">Kecamatan / Desa</th>
-                            <th style="padding: 10px 12px; width: 220px;">Siklus Khusus TPS Ini</th>
-                        </tr>
-                    </thead>
-                    <tbody>
-                        @foreach($tpsList as $tps)
-                        <tr style="border-bottom: 1px solid #f1f5f9;">
-                            <td style="padding: 10px 12px; font-weight: 600; color: #475569;">{{ $tps->kode_tps }}</td>
-                            <td style="padding: 10px 12px; font-weight: 600; color: #1e293b;">{{ $tps->nama_tps }}</td>
-                            <td style="padding: 10px 12px; color: #64748b;">
-                                {{ $tps->desa?->desa ?? '-' }}, Kec. {{ $tps->kecamatan?->kecamatan ?? '-' }}
-                            </td>
-                            <td style="padding: 8px 12px;">
+        </div>
+        <div class="table-wrap">
+            <table class="ui-table">
+                <thead>
+                    <tr>
+                        <th style="inline-size: 110px;">Kode</th>
+                        <th>Nama TPS</th>
+                        <th>Kecamatan / Desa</th>
+                        <th style="inline-size: 240px;">Siklus Khusus TPS</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    @foreach($tpsList as $tps)
+                        <tr>
+                            <td class="tabular" style="font-weight: 700; color: var(--text-secondary);">{{ $tps->kode_tps }}</td>
+                            <td class="cell-primary">{{ $tps->nama_tps }}</td>
+                            <td style="color: var(--text-muted);">{{ $tps->desa?->desa ?? '-' }}, Kec. {{ $tps->kecamatan?->kecamatan ?? '-' }}</td>
+                            <td>
                                 <div style="display: flex; align-items: center; gap: 8px;">
                                     <input type="number" name="tps_interval[{{ $tps->id }}]"
-                                        value="{{ old('tps_interval.'.$tps->id, $tps->interval_pengambilan_hari) }}"
-                                        placeholder="Ikuti global ({{ $siklusNilai }})" min="1" max="365"
-                                        style="width: 110px; padding: 6px 10px; border: 1.5px solid #cbd5e1; border-radius: 6px; font-size: 13px;">
-                                    <span style="color: #64748b; font-size: 12px;">hari</span>
+                                           value="{{ old('tps_interval.' . $tps->id, $tps->interval_pengambilan_hari) }}"
+                                           placeholder="Global ({{ $siklusNilai }})" min="1" max="365"
+                                           class="form-control tabular" style="max-inline-size: 130px; padding-block: 7px;">
+                                    <span class="form-hint">hari</span>
                                 </div>
                             </td>
                         </tr>
-                        @endforeach
-                    </tbody>
-                </table>
-            </div>
+                    @endforeach
+                </tbody>
+            </table>
         </div>
-
-        <!-- Tombol Submit -->
-        <div style="display: flex; justify-content: flex-end;">
-            <button type="submit" style="background: #059669; color: white; border: none; padding: 12px 28px; border-radius: 8px; font-size: 15px; font-weight: 700; cursor: pointer; box-shadow: 0 2px 6px rgba(5, 150, 105, 0.35);">
-                💾 Simpan Pengaturan Siklus
-            </button>
+        <div class="ui-card-footer" style="justify-content: flex-end;">
+            <button type="submit" class="btn btn-primary btn-lg">Simpan Semua Pengaturan</button>
         </div>
-
-    </form>
-</div>
+    </div>
+</form>
 @endsection

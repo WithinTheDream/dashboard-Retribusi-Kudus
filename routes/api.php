@@ -4,11 +4,16 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Route;
 
 use App\Http\Controllers\Api\AuthController;
+use App\Http\Controllers\Api\AppConfigController;
+use App\Http\Controllers\Api\BannerApiController;
 use App\Http\Controllers\Api\PengajuanController;
 use App\Http\Controllers\Api\MasterDataController;
 
 Route::prefix('mobile')->group(function () {
-    // Public Master Data routes
+    // Public Master Data & App Config routes
+    Route::get('/banners', [BannerApiController::class, 'index']);
+    Route::get('/app-config', [AppConfigController::class, 'index']);
+
     Route::prefix('master')->group(function () {
         Route::get('/jenis-retribusi', [MasterDataController::class, 'jenisRetribusi']);
         Route::get('/kecamatan', [MasterDataController::class, 'kecamatan']);
@@ -25,6 +30,8 @@ Route::prefix('mobile')->group(function () {
     // Protected routes (Butuh Token)
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/profile', [AuthController::class, 'profile']);
+        Route::put('/profile', [AuthController::class, 'updateProfile']);
+        Route::put('/password', [AuthController::class, 'changePassword']);
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/fcm-token', [AuthController::class, 'updateFcmToken']);
         
@@ -43,6 +50,7 @@ Route::prefix('mobile')->group(function () {
             Route::get('/tagihan', [\App\Http\Controllers\Api\Petugas\TagihanController::class, 'index']);
             Route::post('/pembayaran/tunai', [\App\Http\Controllers\Api\Petugas\PembayaranController::class, 'tunai']);
             Route::get('/setoran/rekap', [\App\Http\Controllers\Api\Petugas\SetoranController::class, 'rekap']);
+            Route::get('/setoran/riwayat', [\App\Http\Controllers\Api\Petugas\SetoranController::class, 'riwayat']);
             Route::post('/setoran/submit', [\App\Http\Controllers\Api\Petugas\SetoranController::class, 'submit']);
 
             // Pengambilan Sampah & Rute TPS / Warga

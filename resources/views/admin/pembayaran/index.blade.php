@@ -4,76 +4,89 @@
 @section('page-title', 'Kelola Pembayaran Retribusi')
 
 @section('content')
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h3 style="font-size: 18px; font-weight: bold; color: #1f2937;">Daftar Pembayaran Retribusi</h3>
-
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Riwayat Pembayaran Retribusi</h1>
+        <p class="page-subtitle">Daftar seluruh transaksi pelunasan retribusi tunai petugas maupun non-tunai (QRIS/Midtrans).</p>
+    </div>
+    <div class="page-actions">
         @if(auth()->user()->hasPermission('pembayaran.create'))
-        <a href="{{ route('admin.pembayaran.create') }}" style="background: #2563eb; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 14px; font-weight: 500;">
-            + Tambah
-        </a>
+            <a href="{{ route('admin.pembayaran.create') }}" class="btn btn-primary">+ Catat Pembayaran</a>
         @endif
     </div>
+</div>
 
-    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 14px;">
-        <thead>
-            <tr style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
-                <th style="padding: 12px; width: 60px;">No</th>
-                <th style="padding: 12px;">Nomor Pembayaran</th>
-                <th style="padding: 12px;">Nomor Tagihan</th>
-                <th style="padding: 12px;">Wajib Retribusi</th>
-                <th style="padding: 12px;">Nominal (Rp)</th>
-                <th style="padding: 12px;">Metode</th>
-                <th style="padding: 12px;">Waktu Bayar</th>
-                <th style="padding: 12px; width: 160px; text-align: center;">Aksi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($pembayarans as $index => $item)
-                <tr style="border-bottom: 1px solid #e5e7eb;">
-                    <td style="padding: 12px;">{{ $index + 1 }}</td>
-                    <td style="padding: 12px; font-weight: bold; color: #1e293b;">{{ $item->nomor_pembayaran }}</td>
-                    <td style="padding: 12px; color: #2563eb; font-weight: 500;">{{ $item->tagihan->nomor_tagihan ?? '-' }}</td>
-                    <td style="padding: 12px; color: #334155;">{{ $item->tagihan->wajibRetribusi->nama_lengkap ?? '-' }}</td>
-                    <td style="padding: 12px; color: #059669; font-weight: bold;">
-                        Rp {{ number_format($item->nominal_bayar, 0, ',', '.') }}
-                    </td>
-                    <td style="padding: 12px; text-transform: capitalize;">{{ $item->metode_pembayaran }}</td>
-                    <td style="padding: 12px; color: #64748b;">{{ $item->waktu_bayar ? \Carbon\Carbon::parse($item->waktu_bayar)->format('d/m/Y H:i') : '-' }}</td>
-                    <td style="padding: 12px; text-align: center;">
-                        @if(auth()->user()->hasPermission('pembayaran.update'))
-                        <a href="{{ route('admin.pembayaran.edit', $item) }}" style="color: #d97706; text-decoration: none; margin-right: 12px; font-weight: 600;">
-                            Edit
-                        </a>
-                        @endif
-
-                        @if(auth()->user()->hasPermission('pembayaran.delete'))
-                        <form action="{{ route('admin.pembayaran.destroy', $item) }}" method="POST" style="display:inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pembayaran ini?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" style="background: none; border: none; color: #dc2626; cursor: pointer; font-weight: 600; font-size: 14px;">
-                                Hapus
-                            </button>
-                        </form>
-                        @endif
-
-                        @if(!auth()->user()->hasPermission('pembayaran.update') && !auth()->user()->hasPermission('pembayaran.delete'))
-                            <span style="color: #9ca3af;">-</span>
-                        @endif
-                    </td>
-                </tr>
-            @empty
+<div class="ui-card">
+    <div class="table-wrap">
+        <table class="ui-table">
+            <thead>
                 <tr>
-                    <td colspan="8" style="padding: 20px; text-align: center; color: #6b7280;">
-                        Belum ada data pembayaran.
-                    </td>
+                    <th style="inline-size: 56px;">No</th>
+                    <th>Nomor Pembayaran</th>
+                    <th>Tagihan &amp; Wajib Retribusi</th>
+                    <th>Nominal</th>
+                    <th>Metode</th>
+                    <th>Waktu Bayar</th>
+                    <th style="inline-size: 180px;">Aksi</th>
                 </tr>
-            @endforelse
-        </tbody>
-    </table>
-
-    <div style="margin-top: 20px;">
-        {{ $pembayarans->links() }}
+            </thead>
+            <tbody>
+                @forelse($pembayarans as $index => $item)
+                    @php
+                        $metode = strtolower($item->metode_pembayaran ?? 'tunai');
+                        $isDigital = str_contains($metode, 'qris') || str_contains($metode, 'midtrans') || str_contains($metode, 'transfer');
+                    @endphp
+                    <tr>
+                        <td class="tabular" style="color: var(--text-muted);">{{ ($pembayarans->currentPage() - 1) * $pembayarans->perPage() + $index + 1 }}</td>
+                        <td><span class="badge badge-slate tabular">{{ $item->nomor_pembayaran }}</span></td>
+                        <td>
+                            <div class="cell-primary">{{ $item->tagihan->wajibRetribusi->nama_lengkap ?? '-' }}</div>
+                            <div class="cell-sub tabular">{{ $item->tagihan->nomor_tagihan ?? '-' }}</div>
+                        </td>
+                        <td class="tabular" style="font-weight: 800; color: var(--brand-hover);">
+                            Rp {{ number_format($item->nominal_bayar, 0, ',', '.') }}
+                        </td>
+                        <td>
+                            <span class="badge {{ $isDigital ? 'badge-blue' : 'badge-emerald' }}" style="text-transform: uppercase;">
+                                {{ $item->metode_pembayaran }}
+                            </span>
+                        </td>
+                        <td class="tabular" style="color: var(--text-muted);">
+                            {{ $item->waktu_bayar ? \Carbon\Carbon::parse($item->waktu_bayar)->format('d/m/Y H:i') : '-' }}
+                        </td>
+                        <td>
+                            <div class="table-actions">
+                                @if(auth()->user()->hasPermission('pembayaran.update'))
+                                    <a href="{{ route('admin.pembayaran.edit', $item) }}" class="btn btn-sm btn-soft-amber">Edit</a>
+                                @endif
+                                @if(auth()->user()->hasPermission('pembayaran.delete'))
+                                    <form action="{{ route('admin.pembayaran.destroy', $item) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pembayaran ini?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-soft-danger">Hapus</button>
+                                    </form>
+                                @endif
+                                @if(!auth()->user()->hasPermission('pembayaran.update') && !auth()->user()->hasPermission('pembayaran.delete'))
+                                    <span style="color: var(--text-muted);">-</span>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">Belum ada data pembayaran.</div>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
+
+    @if($pembayarans->hasPages())
+        <div class="pagination-wrap">
+            {{ $pembayarans->links() }}
+        </div>
+    @endif
 </div>
 @endsection

@@ -43,6 +43,7 @@ class AuthController extends Controller
                     'nama_lengkap' => $user->nama_lengkap,
                     'username' => $user->username,
                     'email' => $user->email,
+                    'no_hp' => $user->no_hp,
                     'role' => $user->role, // petugas atau user
                 ]
             ]
@@ -51,15 +52,110 @@ class AuthController extends Controller
 
     public function profile(Request $request)
     {
+        $user = $request->user();
+        $user->load([
+            'roleRelation:id,name',
+            'penugasanWilayah.kecamatan:id,kecamatan',
+            'penugasanWilayah.desa:id,desa',
+        ]);
+
+        $wilayahTugas = $user->penugasanWilayah->map(function ($p) {
+            return [
+                'id' => $p->id,
+                'kecamatan_id' => $p->kecamatan_id,
+                'kecamatan' => $p->kecamatan?->kecamatan,
+                'desa_id' => $p->desa_id,
+                'desa' => $p->desa?->desa,
+            ];
+        })->values();
+
         return response()->json([
             'success' => true,
-            'data' => $request->user(),
+            'data' => [
+                'id' => $user->id,
+                'nama_lengkap' => $user->nama_lengkap,
+                'username' => $user->username,
+                'email' => $user->email,
+                'no_hp' => $user->no_hp,
+                'role' => $user->roleRelation?->name ?? $user->role,
+                'wilayah_tugas' => $wilayahTugas,
+                'created_at' => $user->created_at?->toIso8601String(),
+            ],
+        ]);
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'no_hp' => ['required', 'string', 'max:20'],
+        ]);
+
+        $user->update([
+            'nama_lengkap' => $validated['nama_lengkap'],
+            'no_hp' => $validated['no_hp'],
+        ]);
+
+        // Sinkronkan nomor HP & nama ke data Wajib Retribusi milik user (jika ada)
+        $user->wajibRetribusis()->update([
+            'nama_lengkap' => $validated['nama_lengkap'],
+            'no_hp' => $validated['no_hp'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profil berhasil diperbarui.',
+            'data' => [
+                'id' => $user->id,
+                'nama_lengkap' => $user->nama_lengkap,
+                'username' => $user->username,
+                'email' => $user->email,
+                'no_hp' => $user->no_hp,
+                'role' => $user->role,
+            ],
+        ]);
+    }
+
+    public function changePassword(Request $request)
+    {
+        $validated = $request->validate([
+            'current_password' => ['required', 'string'],
+            'new_password' => ['required', 'string', 'min:6', 'confirmed'],
+        ]);
+
+        $user = $request->user();
+
+        if (!Hash::check($validated['current_password'], $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kata sandi saat ini tidak sesuai.',
+            ], 422);
+        }
+
+        if (Hash::check($validated['new_password'], $user->password)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Kata sandi baru tidak boleh sama dengan kata sandi lama.',
+            ], 422);
+        }
+
+        $user->update([
+            'password' => $validated['new_password'],
+        ]);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Kata sandi berhasil diperbarui.',
         ]);
     }
 
     public function logout(Request $request)
     {
-        $request->user()->currentAccessToken()->delete();
+        $user = $request->user();
+        $user->update(['fcm_token' => null]);
+        $user->currentAccessToken()?->delete();
 
         return response()->json([
             'success' => true,
@@ -73,7 +169,14 @@ class AuthController extends Controller
             'fcm_token' => ['required', 'string'],
         ]);
 
-        $request->user()->update([
+        $user = $request->user();
+
+        // Lepas token yang sama dari akun lain agar notifikasi tidak salah sasaran saat ganti akun di 1 perangkat
+        User::where('fcm_token', $request->fcm_token)
+            ->where('id', '!=', $user->id)
+            ->update(['fcm_token' => null]);
+
+        $user->update([
             'fcm_token' => $request->fcm_token,
         ]);
 

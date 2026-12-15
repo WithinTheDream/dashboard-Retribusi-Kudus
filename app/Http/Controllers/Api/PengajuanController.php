@@ -79,12 +79,15 @@ class PengajuanController extends Controller
             'jenis_retribusi_id' => 'required|exists:jenis_retribusis,id',
             'nik' => 'required|string|size:16',
             'nama_lengkap' => 'required|string|max:255',
+            'nama_usaha' => 'nullable|string|max:255',
+            'npwp' => 'nullable|string|max:50',
+            'nib' => 'nullable|string|max:50',
             'kecamatan_id' => 'required|exists:kecamatans,id',
             'desa_id' => 'required|exists:desas,id',
             'alamat' => 'required|string',
             'rt' => 'required|string|max:3',
             'rw' => 'required|string|max:3',
-            'no_hp' => 'required|string',
+            'no_hp' => 'required|string|max:20',
             'lat' => 'required|numeric',
             'lokasi_long' => 'required|numeric',
         ]);
@@ -121,7 +124,9 @@ class PengajuanController extends Controller
                 'jenis_retribusi_id' => $request->jenis_retribusi_id,
                 'nik' => $request->nik,
                 'nama_lengkap' => $request->nama_lengkap,
-                'nama_usaha' => $request->nama_usaha,
+                'nama_usaha' => $request->nama_usaha ?: null,
+                'npwp' => $request->npwp ?: null,
+                'nib' => $request->nib ?: null,
                 'kecamatan_id' => $request->kecamatan_id,
                 'desa_id' => $request->desa_id,
                 'alamat' => $request->alamat,
@@ -133,11 +138,11 @@ class PengajuanController extends Controller
                 'status_pengajuan' => 'menunggu',
             ]);
 
-            // Handle Upload Dokumen jika ada (KTP, NIB, dll)
+            // Handle Upload Dokumen jika ada (KTP, NIB, dll) ke disk public agar dapat diakses admin
             if ($request->hasFile('dokumen')) {
                 foreach ($request->file('dokumen') as $jenis => $file) {
-                    $path = $file->store('public/dokumen_pengajuan');
-                    $url = str_replace('public/', 'storage/', $path);
+                    $path = $file->store('dokumen_pengajuan', 'public');
+                    $url = 'storage/' . $path;
 
                     DokumenPengajuan::create([
                         'pengajuan_id' => $pengajuan->id,

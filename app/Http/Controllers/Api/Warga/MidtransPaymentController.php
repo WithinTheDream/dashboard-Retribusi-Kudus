@@ -24,6 +24,13 @@ class MidtransPaymentController extends Controller
         $user = $request->user();
         $tagihan = Tagihan::with('wajibRetribusi')->findOrFail($request->tagihan_id);
 
+        if ($tagihan->wajibRetribusi && $tagihan->wajibRetribusi->user_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses ke tagihan ini.',
+            ], 403);
+        }
+
         if ($tagihan->status === 'lunas') {
             return response()->json([
                 'success' => false,
@@ -39,6 +46,14 @@ class MidtransPaymentController extends Controller
 
         $serverKey = config('services.midtrans.server_key');
         $snapUrl = config('services.midtrans.snap_url');
+        $isProduction = (bool) config('services.midtrans.is_production', false);
+
+        if (empty($serverKey)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Konfigurasi Midtrans Server Key belum diatur pada server.',
+            ], 503);
+        }
 
         $params = [
             'transaction_details' => [
@@ -74,7 +89,7 @@ class MidtransPaymentController extends Controller
                 $data = $response->json();
                 return response()->json([
                     'success'      => true,
-                    'mode'         => 'live_sandbox',
+                    'mode'         => $isProduction ? 'production' : 'sandbox',
                     'order_id'     => $orderId,
                     'token'        => $data['token'] ?? null,
                     'redirect_url' => $data['redirect_url'] ?? null,
@@ -82,9 +97,16 @@ class MidtransPaymentController extends Controller
                 ]);
             }
 
-            // Jika Midtrans sandbox API merespons dengan key demo / simulasi
             Log::warning('Midtrans Snap API Warning: ' . $response->body());
-            
+
+            if ($isProduction || !app()->environment('local')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Gagal terhubung ke layanan pembayaran Midtrans. Silakan coba beberapa saat lagi atau hubungi admin.',
+                ], 502);
+            }
+
+            // Fallback simulasi hanya aktif saat APP_ENV=local & MIDTRANS_IS_PRODUCTION=false
             $simulatedRedirectUrl = "https://app.sandbox.midtrans.com/snap/v2/vtweb/" . md5($orderId);
             return response()->json([
                 'success'      => true,
@@ -92,11 +114,18 @@ class MidtransPaymentController extends Controller
                 'order_id'     => $orderId,
                 'token'        => 'DEMO-TOKEN-' . md5($orderId),
                 'redirect_url' => $simulatedRedirectUrl,
-                'message'      => 'Mode Demo Sandbox Midtrans aktif.',
+                'message'      => 'Mode Sandbox Lokal aktif (Server Key belum terverifikasi).',
             ]);
 
         } catch (\Exception $e) {
             Log::error('Midtrans Exception: ' . $e->getMessage());
+
+            if ($isProduction || !app()->environment('local')) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Terjadi kendala saat menghubungi gateway pembayaran Midtrans.',
+                ], 502);
+            }
 
             return response()->json([
                 'success'      => true,
@@ -104,7 +133,7 @@ class MidtransPaymentController extends Controller
                 'order_id'     => $orderId,
                 'token'        => 'DEMO-TOKEN-' . md5($orderId),
                 'redirect_url' => "https://app.sandbox.midtrans.com/snap/v2/vtweb/" . md5($orderId),
-                'message'      => 'Mode Demo Sandbox Siap Digunakan.',
+                'message'      => 'Mode Sandbox Lokal aktif.',
             ]);
         }
     }
@@ -122,7 +151,14 @@ class MidtransPaymentController extends Controller
         ]);
 
         $user = $request->user();
-        $tagihan = Tagihan::findOrFail($request->tagihan_id);
+        $tagihan = Tagihan::with('wajibRetribusi')->findOrFail($request->tagihan_id);
+
+        if ($tagihan->wajibRetribusi && $tagihan->wajibRetribusi->user_id !== $user->id) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Anda tidak memiliki akses ke tagihan ini.',
+            ], 403);
+        }
 
         if ($tagihan->status === 'lunas') {
             return response()->json([
@@ -133,13 +169,30 @@ class MidtransPaymentController extends Controller
         }
 
         $serverKey = config('services.midtrans.server_key');
+        $isProduction = (bool) config('services.midtrans.is_production', false);
+        $statusBaseUrl = rtrim(config('services.midtrans.status_url', 'https://api.sandbox.midtrans.com/v2'), '/');
         $orderId = $request->order_id;
         $metode = $request->metode_pembayaran ?? 'midtrans';
 
-        // 1. Cek Status Asli ke Midtrans API (jika bukan force simulate)
-        if (!$request->boolean('simulate') && $orderId && $serverKey) {
+        $allowSimulate = !$isProduction && app()->environment('local');
+        if ($request->boolean('simulate') && !$allowSimulate) {
+            return response()->json([
+                'success' => false,
+                'message' => 'Simulasi pembayaran tidak diizinkan pada mode produksi.',
+            ], 403);
+        }
+
+        // 1. Cek Status Asli ke Midtrans API (wajib di produksi, atau jika tidak simulate)
+        if (!$request->boolean('simulate')) {
+            if (empty($orderId) || empty($serverKey)) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Data transaksi atau konfigurasi Midtrans tidak lengkap.',
+                ], 400);
+            }
+
             try {
-                $statusUrl = 'https://api.sandbox.midtrans.com/v2/' . $orderId . '/status';
+                $statusUrl = $statusBaseUrl . '/' . $orderId . '/status';
                 $midtransResponse = Http::withBasicAuth($serverKey, '')
                     ->timeout(10)
                     ->get($statusUrl);

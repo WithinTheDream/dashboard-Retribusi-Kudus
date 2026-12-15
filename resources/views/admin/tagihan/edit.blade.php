@@ -4,93 +4,98 @@
 @section('page-title', 'Edit Tagihan Retribusi')
 
 @section('content')
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); max-width: 800px;">
-    <h3 style="font-size: 18px; font-weight: bold; color: #1f2937; margin-bottom: 20px;">Form Edit Tagihan</h3>
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Edit Tagihan</h1>
+        <p class="page-subtitle">Perbarui periode, nominal, atau status pelunasan tagihan <strong class="tabular">{{ $tagihan->nomor_tagihan }}</strong>.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ route('admin.tagihan.index') }}" class="btn btn-secondary">&larr; Kembali</a>
+    </div>
+</div>
 
-    <form action="{{ route('admin.tagihan.update', $tagihan) }}" method="POST">
-        @csrf
-        @method('PUT')
+<div class="ui-card" style="max-inline-size: 820px;">
+    <div class="ui-card-head">
+        <h2 class="ui-card-title">Form Edit Tagihan</h2>
+    </div>
+    <div class="ui-card-body">
+        <form action="{{ route('admin.tagihan.update', $tagihan) }}" method="POST">
+            @csrf
+            @method('PUT')
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Wajib Retribusi</label>
-                <select name="wajib_retribusi_id" id="wajib_retribusi_id" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                    <option value="">-- Pilih Wajib Retribusi --</option>
-                    @foreach($wajibRetribusis as $wajib)
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="wajib_retribusi_id">Wajib Retribusi <span class="req">*</span></label>
+                    <select name="wajib_retribusi_id" id="wajib_retribusi_id" required class="form-select">
+                        <option value="">-- Pilih Wajib Retribusi --</option>
+                        @foreach($wajibRetribusis as $wajib)
+                            @php
+                                $tarifMaster = $wajib->jenisRetribusi?->tarifs?->first()?->nominal ?? 0;
+                                $jenisNama = $wajib->jenisRetribusi?->nama ?? '-';
+                            @endphp
+                            <option value="{{ $wajib->id }}"
+                                    data-nominal="{{ $tarifMaster }}"
+                                    data-jenis="{{ $jenisNama }}"
+                                    {{ old('wajib_retribusi_id', $tagihan->wajib_retribusi_id) == $wajib->id ? 'selected' : '' }}>
+                                {{ $wajib->kode }} - {{ $wajib->nama_lengkap }} ({{ $jenisNama }})
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('wajib_retribusi_id')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="nomor_tagihan">Nomor Tagihan <span class="req">*</span></label>
+                    <input type="text" id="nomor_tagihan" name="nomor_tagihan" value="{{ old('nomor_tagihan', $tagihan->nomor_tagihan) }}" required class="form-control tabular">
+                    @error('nomor_tagihan')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="bulan">Bulan <span class="req">*</span></label>
+                    <select id="bulan" name="bulan" required class="form-select">
                         @php
-                            $tarifMaster = $wajib->jenisRetribusi?->tarifs?->first()?->nominal ?? 0;
-                            $jenisNama = $wajib->jenisRetribusi?->nama ?? '-';
+                            $namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
                         @endphp
-                        <option value="{{ $wajib->id }}" 
-                                data-nominal="{{ $tarifMaster }}"
-                                data-jenis="{{ $jenisNama }}"
-                                {{ old('wajib_retribusi_id', $tagihan->wajib_retribusi_id) == $wajib->id ? 'selected' : '' }}>
-                            {{ $wajib->kode }} - {{ $wajib->nama_lengkap }} ({{ $jenisNama }})
-                        </option>
-                    @endforeach
-                </select>
-                @error('wajib_retribusi_id')<small style="color: red;">{{ $message }}</small>@enderror
+                        @for($b = 1; $b <= 12; $b++)
+                            <option value="{{ $b }}" {{ old('bulan', $tagihan->bulan) == $b ? 'selected' : '' }}>
+                                {{ $b }} - {{ $namaBulan[$b] }}
+                            </option>
+                        @endfor
+                    </select>
+                    @error('bulan')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="tahun">Tahun <span class="req">*</span></label>
+                    <input type="number" id="tahun" name="tahun" min="2020" max="2099" value="{{ old('tahun', $tagihan->tahun) }}" required class="form-control tabular">
+                    @error('tahun')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="nominal">Nominal Tagihan (Rp) <span class="req">*</span></label>
+                    <input type="number" name="nominal" id="nominal" value="{{ old('nominal', (int)$tagihan->nominal) }}" required class="form-control tabular" style="font-weight: 800; color: var(--brand-strong);">
+                    @error('nominal')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="status">Status <span class="req">*</span></label>
+                    <select id="status" name="status" required class="form-select">
+                        @foreach(['belum_bayar', 'lunas', 'dibatalkan'] as $status)
+                            <option value="{{ $status }}" {{ old('status', $tagihan->status) == $status ? 'selected' : '' }}>
+                                {{ ucwords(str_replace('_', ' ', $status)) }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('status')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
             </div>
 
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Nomor Tagihan</label>
-                <input type="text" name="nomor_tagihan" value="{{ old('nomor_tagihan', $tagihan->nomor_tagihan) }}" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('nomor_tagihan')<small style="color: red;">{{ $message }}</small>@enderror
+            <div class="form-actions">
+                <a href="{{ route('admin.tagihan.index') }}" class="btn btn-secondary">Batal</a>
+                <button type="submit" class="btn btn-primary">Update Tagihan</button>
             </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Bulan</label>
-                <select name="bulan" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                    @php
-                        $namaBulan = ['', 'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
-                    @endphp
-                    @for($b = 1; $b <= 12; $b++)
-                        <option value="{{ $b }}" {{ old('bulan', $tagihan->bulan) == $b ? 'selected' : '' }}>
-                            {{ $b }} - {{ $namaBulan[$b] }}
-                        </option>
-                    @endfor
-                </select>
-                @error('bulan')<small style="color: red;">{{ $message }}</small>@enderror
-            </div>
-
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Tahun</label>
-                <input type="number" name="tahun" min="2020" max="2099" value="{{ old('tahun', $tagihan->tahun) }}" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('tahun')<small style="color: red;">{{ $message }}</small>@enderror
-            </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Nominal Tagihan (Rp)</label>
-                <input type="number" name="nominal" id="nominal" value="{{ old('nominal', (int)$tagihan->nominal) }}" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-weight: bold; color: #065f46;">
-                @error('nominal')<small style="color: red;">{{ $message }}</small>@enderror
-            </div>
-
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Status</label>
-                <select name="status" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                    @foreach(['belum_bayar', 'lunas', 'dibatalkan'] as $status)
-                        <option value="{{ $status }}" {{ old('status', $tagihan->status) == $status ? 'selected' : '' }}>
-                            {{ ucwords(str_replace('_', ' ', $status)) }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('status')<small style="color: red;">{{ $message }}</small>@enderror
-            </div>
-        </div>
-
-        <div style="display: flex; gap: 10px;">
-            <button type="submit" style="background: #2563eb; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
-                Update Tagihan
-            </button>
-            <a href="{{ route('admin.tagihan.index') }}" style="color: #4b5563; padding: 10px 16px; text-decoration: none; border: 1px solid #d1d5db; border-radius: 6px;">
-                Batal
-            </a>
-        </div>
-    </form>
+        </form>
+    </div>
 </div>
 @endsection
 

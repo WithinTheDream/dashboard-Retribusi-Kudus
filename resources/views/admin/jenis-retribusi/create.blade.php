@@ -1,64 +1,46 @@
 @extends('layouts.admin')
 
-@section('title', 'Tambah Jenis Retribusi')
+@section('title', 'Tambah Jenis Retribusi - Retribusi Sampah Kudus')
 @section('page-title', 'Tambah Jenis Retribusi')
 
 @section('content')
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Tambah Jenis Retribusi</h1>
+        <p class="page-subtitle">Definisikan kode dan nama klasifikasi objek retribusi baru.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ route('admin.jenis-retribusi.index') }}" class="btn btn-secondary">&larr; Kembali</a>
+    </div>
+</div>
 
-    <h1>Tambah Jenis Retribusi</h1>
+<div class="ui-card" style="max-inline-size: 620px;">
+    <div class="ui-card-head">
+        <h2 class="ui-card-title">Form Jenis Retribusi</h2>
+    </div>
+    <div class="ui-card-body">
+        <form action="{{ route('admin.jenis-retribusi.store') }}" method="POST">
+            @csrf
 
-    <form
-        action="{{ route('admin.jenis-retribusi.store') }}"
-        method="POST"
-        style="margin-top:20px;"
-    >
+            <div class="form-grid cols-1">
+                <div class="form-group">
+                    <label class="form-label" for="kode">Kode <span class="req">*</span></label>
+                    <input type="text" id="kode" name="kode" value="{{ old('kode') }}" required placeholder="Contoh: RT-01" class="form-control">
+                    @error('kode')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
 
-        @csrf
+                <div class="form-group">
+                    <label class="form-label" for="nama">Nama Jenis Retribusi <span class="req">*</span></label>
+                    <input type="text" id="nama" name="nama" value="{{ old('nama') }}" required placeholder="Contoh: Rumah Tangga Kelas I" class="form-control">
+                    @error('nama')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+            </div>
 
-        <div style="margin-bottom:15px;">
-            <label>Kode</label>
-
-            <input
-                type="text"
-                name="kode"
-                value="{{ old('kode') }}"
-                required
-                style="display:block; width:100%; padding:10px;"
-            >
-
-            @error('kode')
-                <small style="color:red;">
-                    {{ $message }}
-                </small>
-            @enderror
-        </div>
-
-        <div style="margin-bottom:15px;">
-            <label>Nama</label>
-
-            <input
-                type="text"
-                name="nama"
-                value="{{ old('nama') }}"
-                required
-                style="display:block; width:100%; padding:10px;"
-            >
-
-            @error('nama')
-                <small style="color:red;">
-                    {{ $message }}
-                </small>
-            @enderror
-        </div>
-
-        <button type="submit">
-            Simpan
-        </button>
-
-        <a href="{{ route('admin.jenis-retribusi.index') }}">
-            Batal
-        </a>
-
-    </form>
-
+            <div class="form-actions">
+                <a href="{{ route('admin.jenis-retribusi.index') }}" class="btn btn-secondary">Batal</a>
+                <button type="submit" class="btn btn-primary">Simpan Jenis</button>
+            </div>
+        </form>
+    </div>
+</div>
 @endsection

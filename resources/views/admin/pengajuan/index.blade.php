@@ -4,86 +4,87 @@
 @section('page-title', 'Kelola Pengajuan Wajib Retribusi')
 
 @section('content')
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h3 style="font-size: 18px; font-weight: bold; color: #1f2937; margin: 0;">Daftar Pengajuan Wajib Retribusi</h3>
-
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Pengajuan Wajib Retribusi</h1>
+        <p class="page-subtitle">Tinjau, verifikasi, dan setujui pendaftaran objek retribusi baru dari warga atau badan usaha.</p>
+    </div>
+    <div class="page-actions">
         @if(auth()->user()->hasPermission('pengajuan.create'))
-        <a href="{{ route('admin.pengajuan.create') }}" style="background: #2563eb; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 14px; font-weight: 500;">
-            + Tambah
-        </a>
+            <a href="{{ route('admin.pengajuan.create') }}" class="btn btn-primary">+ Tambah Pengajuan</a>
         @endif
     </div>
+</div>
 
-    <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 14px;">
-        <thead>
-            <tr style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
-                <th style="padding: 12px; width: 50px;">No</th>
-                <th style="padding: 12px;">Nomor Pengajuan</th>
-                <th style="padding: 12px;">Nama Pemohon</th>
-                <th style="padding: 12px;">NIK</th>
-                <th style="padding: 12px;">Nama Usaha</th>
-                <th style="padding: 12px;">Jenis Retribusi</th>
-                <th style="padding: 12px; text-align: center;">Status</th>
-                <th style="padding: 12px; width: 180px; text-align: center;">Aksi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($pengajuans as $index => $item)
-                <tr style="border-bottom: 1px solid #e5e7eb;">
-                    <td style="padding: 12px;">{{ $pengajuans->firstItem() + $index }}</td>
-                    <td style="padding: 12px; font-weight: bold; font-family: monospace; color: #2563eb;">{{ $item->nomor_pengajuan }}</td>
-                    <td style="padding: 12px; font-weight: 600; color: #1e293b;">{{ $item->nama_lengkap }}</td>
-                    <td style="padding: 12px; color: #475569;">{{ $item->nik }}</td>
-                    <td style="padding: 12px; color: #475569;">{{ $item->nama_usaha ?? '-' }}</td>
-                    <td style="padding: 12px; color: #475569;">{{ $item->jenisRetribusi->nama ?? '-' }}</td>
-                    <td style="padding: 12px; text-align: center;">
-                        @php
-                            $badgeStyles = [
-                                'menunggu'   => 'background: #fef3c7; color: #92400e;',
-                                'survey'     => 'background: #e0e7ff; color: #3730a3;',
-                                'perbaikan'  => 'background: #ffedd5; color: #9a3412;',
-                                'disetujui'  => 'background: #d1fae5; color: #065f46;',
-                                'ditolak'    => 'background: #fee2e2; color: #991b1b;',
-                            ];
-                            $style = $badgeStyles[$item->status_pengajuan] ?? 'background: #f3f4f6; color: #374151;';
-                        @endphp
-                        <span style="{{ $style }} padding: 4px 10px; border-radius: 9999px; font-size: 12px; font-weight: 600; text-transform: capitalize; display: inline-block;">
-                            {{ $item->status_pengajuan }}
-                        </span>
-                    </td>
-                    <td style="padding: 12px; text-align: center; white-space: nowrap; font-size: 14px;">
-                        <a href="{{ route('admin.pengajuan.show', $item) }}" style="color: #2563eb; text-decoration: none; margin-right: 12px; font-weight: 600; font-size: 14px;">
-                            Lihat
-                        </a>
-                        @if(auth()->user()->hasPermission('pengajuan.update') || auth()->user()->hasPermission('pengajuan.verify'))
-                        <a href="{{ route('admin.pengajuan.edit', $item) }}" style="color: #d97706; text-decoration: none; margin-right: 12px; font-weight: 600; font-size: 14px;">
-                            Edit
-                        </a>
-                        @endif
-                        @if(auth()->user()->hasPermission('pengajuan.delete'))
-                        <form action="{{ route('admin.pengajuan.destroy', $item) }}" method="POST" style="display:inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengajuan ini?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" style="background: none; border: none; color: #dc2626; cursor: pointer; font-weight: 600; font-size: 14px; padding: 0; font-family: inherit;">
-                                Hapus
-                            </button>
-                        </form>
-                        @endif
-                    </td>
-                </tr>
-            @empty
+<div class="ui-card">
+    <div class="table-wrap">
+        <table class="ui-table">
+            <thead>
                 <tr>
-                    <td colspan="8" style="padding: 20px; text-align: center; color: #6b7280;">
-                        Belum ada data pengajuan.
-                    </td>
+                    <th style="inline-size: 56px;">No</th>
+                    <th>Nomor Pengajuan</th>
+                    <th>Pemohon &amp; NIK</th>
+                    <th>Nama Usaha</th>
+                    <th>Jenis Retribusi</th>
+                    <th>Status</th>
+                    <th style="inline-size: 210px;">Aksi</th>
                 </tr>
-            @endforelse
-        </tbody>
-    </table>
-
-    <div style="margin-top: 20px;">
-        {{ $pengajuans->links() }}
+            </thead>
+            <tbody>
+                @forelse($pengajuans as $index => $item)
+                    @php
+                        $badgeMap = [
+                            'menunggu'  => 'badge-amber',
+                            'survey'    => 'badge-blue',
+                            'perbaikan' => 'badge-violet',
+                            'disetujui' => 'badge-emerald',
+                            'ditolak'   => 'badge-red',
+                        ];
+                        $badgeClass = $badgeMap[$item->status_pengajuan] ?? 'badge-slate';
+                    @endphp
+                    <tr>
+                        <td class="tabular" style="color: var(--text-muted);">{{ $pengajuans->firstItem() + $index }}</td>
+                        <td><span class="badge badge-blue tabular">{{ $item->nomor_pengajuan }}</span></td>
+                        <td>
+                            <div class="cell-primary">{{ $item->nama_lengkap }}</div>
+                            <div class="cell-sub tabular">NIK: {{ $item->nik }}</div>
+                        </td>
+                        <td style="color: var(--text-secondary);">{{ $item->nama_usaha ?? '-' }}</td>
+                        <td style="color: var(--text-secondary);">{{ $item->jenisRetribusi->nama ?? '-' }}</td>
+                        <td>
+                            <span class="badge {{ $badgeClass }}" style="text-transform: capitalize;">{{ $item->status_pengajuan }}</span>
+                        </td>
+                        <td>
+                            <div class="table-actions">
+                                <a href="{{ route('admin.pengajuan.show', $item) }}" class="btn btn-sm btn-soft-blue">Lihat</a>
+                                @if(auth()->user()->hasPermission('pengajuan.update') || auth()->user()->hasPermission('pengajuan.verify'))
+                                    <a href="{{ route('admin.pengajuan.edit', $item) }}" class="btn btn-sm btn-soft-amber">Edit</a>
+                                @endif
+                                @if(auth()->user()->hasPermission('pengajuan.delete'))
+                                    <form action="{{ route('admin.pengajuan.destroy', $item) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengajuan ini?');">
+                                        @csrf
+                                        @method('DELETE')
+                                        <button type="submit" class="btn btn-sm btn-soft-danger">Hapus</button>
+                                    </form>
+                                @endif
+                            </div>
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">Belum ada data pengajuan.</div>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
+
+    @if($pengajuans->hasPages())
+        <div class="pagination-wrap">
+            {{ $pengajuans->links() }}
+        </div>
+    @endif
 </div>
 @endsection

@@ -4,163 +4,165 @@
 @section('page-title', 'Detail Permohonan Pengajuan')
 
 @section('content')
-<div style="max-width: 960px; margin: 0 auto; display: flex; flex-direction: column; gap: 20px;">
+@php
+    $badgeMap = [
+        'menunggu'  => 'badge-amber',
+        'survey'    => 'badge-blue',
+        'perbaikan' => 'badge-violet',
+        'disetujui' => 'badge-emerald',
+        'ditolak'   => 'badge-red',
+    ];
+    $badgeClass = $badgeMap[$pengajuan->status_pengajuan] ?? 'badge-slate';
+@endphp
 
-    <!-- Informasi Detail Permohonan -->
-    <div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-        <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 1px solid #e5e7eb; padding-bottom: 15px; margin-bottom: 20px;">
-            <div>
-                <h3 style="font-size: 18px; font-weight: bold; color: #1f2937; margin: 0 0 5px 0;">Pengajuan #{{ $pengajuan->nomor_pengajuan }}</h3>
-                <p style="font-size: 13px; color: #6b7280; margin: 0;">Diajukan pada: {{ $pengajuan->created_at ? $pengajuan->created_at->format('d M Y H:i') : '-' }}</p>
-            </div>
-            <div>
-                @php
-                    $badgeStyles = [
-                        'menunggu'   => 'background: #fef3c7; color: #92400e;',
-                        'survey'     => 'background: #e0e7ff; color: #3730a3;',
-                        'perbaikan'  => 'background: #ffedd5; color: #9a3412;',
-                        'disetujui'  => 'background: #d1fae5; color: #065f46;',
-                        'ditolak'    => 'background: #fee2e2; color: #991b1b;',
-                    ];
-                    $style = $badgeStyles[$pengajuan->status_pengajuan] ?? 'background: #f3f4f6; color: #374151;';
-                @endphp
-                <span style="{{ $style }} padding: 6px 14px; border-radius: 9999px; font-size: 13px; font-weight: 600; text-transform: capitalize;">
-                    {{ $pengajuan->status_pengajuan }}
-                </span>
-            </div>
-        </div>
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Pengajuan #{{ $pengajuan->nomor_pengajuan }}</h1>
+        <p class="page-subtitle">Diajukan pada {{ $pengajuan->created_at ? $pengajuan->created_at->format('d M Y, H:i') : '-' }} WIB</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ route('admin.pengajuan.index') }}" class="btn btn-secondary">&larr; Kembali</a>
+        @if(auth()->user()->hasPermission('pengajuan.update') || auth()->user()->hasPermission('pengajuan.verify'))
+            <a href="{{ route('admin.pengajuan.edit', $pengajuan) }}" class="btn btn-primary">Verifikasi / Ubah Status</a>
+        @endif
+    </div>
+</div>
 
-        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 18px; font-size: 14px;">
-            <div>
-                <span style="font-size: 12px; color: #6b7280; display: block; margin-bottom: 2px;">Nama Pemohon</span>
-                <strong style="color: #1f2937; font-size: 15px;">{{ $pengajuan->nama_lengkap }}</strong>
+<!-- 1. Detail Permohonan -->
+<div class="ui-card">
+    <div class="ui-card-head">
+        <h2 class="ui-card-title">Informasi Pemohon &amp; Lokasi Objek</h2>
+        <span class="badge {{ $badgeClass }}" style="text-transform: capitalize;">{{ $pengajuan->status_pengajuan }}</span>
+    </div>
+    <div class="ui-card-body">
+        <div class="detail-grid">
+            <div class="detail-item">
+                <div class="detail-label">Nama Pemohon</div>
+                <div class="detail-value">{{ $pengajuan->nama_lengkap }}</div>
             </div>
-            <div>
-                <span style="font-size: 12px; color: #6b7280; display: block; margin-bottom: 2px;">NIK</span>
-                <strong style="color: #1f2937; font-size: 15px;">{{ $pengajuan->nik }}</strong>
+            <div class="detail-item">
+                <div class="detail-label">NIK</div>
+                <div class="detail-value tabular">{{ $pengajuan->nik }}</div>
             </div>
-            <div>
-                <span style="font-size: 12px; color: #6b7280; display: block; margin-bottom: 2px;">Nama Usaha</span>
-                <strong style="color: #1f2937; font-size: 15px;">{{ $pengajuan->nama_usaha ?? '-' }}</strong>
+            <div class="detail-item">
+                <div class="detail-label">No. Telepon / WhatsApp</div>
+                <div class="detail-value tabular">{{ $pengajuan->no_hp }}</div>
             </div>
-            <div>
-                <span style="font-size: 12px; color: #6b7280; display: block; margin-bottom: 2px;">No. Telepon / WhatsApp</span>
-                <strong style="color: #1f2937; font-size: 15px;">{{ $pengajuan->no_hp }}</strong>
+            <div class="detail-item">
+                <div class="detail-label">Jenis Retribusi</div>
+                <div class="detail-value">{{ $pengajuan->jenisRetribusi->nama ?? '-' }}</div>
             </div>
-            <div>
-                <span style="font-size: 12px; color: #6b7280; display: block; margin-bottom: 2px;">Jenis Retribusi</span>
-                <strong style="color: #1f2937; font-size: 15px;">{{ $pengajuan->jenisRetribusi->nama ?? '-' }}</strong>
+            <div class="detail-item">
+                <div class="detail-label">Wilayah</div>
+                <div class="detail-value">{{ $pengajuan->desa->desa ?? '-' }}, Kec. {{ $pengajuan->kecamatan->kecamatan ?? '-' }}</div>
             </div>
-            <div>
-                <span style="font-size: 12px; color: #6b7280; display: block; margin-bottom: 2px;">Wilayah</span>
-                <strong style="color: #1f2937; font-size: 15px;">{{ $pengajuan->desa->desa ?? '-' }}, Kec. {{ $pengajuan->kecamatan->kecamatan ?? '-' }}</strong>
+            <div class="detail-item">
+                <div class="detail-label">RT / RW</div>
+                <div class="detail-value tabular">RT {{ $pengajuan->rt }} / RW {{ $pengajuan->rw }}</div>
+            </div>
+            <div class="detail-item" style="grid-column: 1 / -1;">
+                <div class="detail-label">Alamat Lengkap</div>
+                <div class="detail-value">{{ $pengajuan->alamat }}</div>
             </div>
 
             @if($pengajuan->nama_usaha || $pengajuan->npwp || $pengajuan->nib)
-            <div style="grid-column: 1 / -1; background: #f0fdf4; border: 1px solid #bbf7d0; border-radius: 8px; padding: 14px 18px;">
-                <h5 style="margin: 0 0 10px 0; color: #166534; font-size: 13px; font-weight: 700;">🏢 Informasi Objek Usaha</h5>
-                <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 14px;">
-                    <div>
-                        <span style="font-size: 12px; color: #15803d; display: block;">Nama Toko / Usaha</span>
-                        <strong style="color: #14532d; font-size: 14px;">{{ $pengajuan->nama_usaha ?? '-' }}</strong>
-                    </div>
-                    <div>
-                        <span style="font-size: 12px; color: #15803d; display: block;">NPWP (Opsional)</span>
-                        <strong style="color: #14532d; font-size: 14px;">{{ $pengajuan->npwp ?? '-' }}</strong>
-                    </div>
-                    <div>
-                        <span style="font-size: 12px; color: #15803d; display: block;">NIB (Opsional)</span>
-                        <strong style="color: #14532d; font-size: 14px;">{{ $pengajuan->nib ?? '-' }}</strong>
+                <div class="detail-item" style="grid-column: 1 / -1; background: var(--brand-soft); border-color: var(--brand-border);">
+                    <div class="detail-label" style="color: var(--brand-strong); margin-block-end: 10px;">Informasi Objek Usaha</div>
+                    <div class="detail-grid">
+                        <div>
+                            <div class="detail-label" style="color: var(--emerald-700);">Nama Toko / Usaha</div>
+                            <div class="detail-value" style="color: var(--emerald-950);">{{ $pengajuan->nama_usaha ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="detail-label" style="color: var(--emerald-700);">NPWP</div>
+                            <div class="detail-value tabular" style="color: var(--emerald-950);">{{ $pengajuan->npwp ?? '-' }}</div>
+                        </div>
+                        <div>
+                            <div class="detail-label" style="color: var(--emerald-700);">NIB</div>
+                            <div class="detail-value tabular" style="color: var(--emerald-950);">{{ $pengajuan->nib ?? '-' }}</div>
+                        </div>
                     </div>
                 </div>
-            </div>
             @endif
-            <div style="grid-column: 1 / -1;">
-                <span style="font-size: 12px; color: #6b7280; display: block; margin-bottom: 2px;">Alamat Lengkap</span>
-                <strong style="color: #1f2937; font-size: 15px;">{{ $pengajuan->alamat }} (RT {{ $pengajuan->rt }} / RW {{ $pengajuan->rw }})</strong>
-            </div>
 
-            <!-- Koordinat & Lokasi Peta -->
-            <div style="grid-column: 1 / -1; background: #f8fafc; padding: 12px 16px; border-radius: 6px; border: 1px solid #e2e8f0; display: flex; justify-content: space-between; align-items: center;">
+            <div class="detail-item" style="grid-column: 1 / -1; display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px;">
                 <div>
-                    <span style="font-size: 12px; color: #64748b; display: block;">Titik Koordinat Lokasi:</span>
-                    <strong style="color: #334155;">{{ $pengajuan->lat ?? '-' }}, {{ $pengajuan->lokasi_long ?? '-' }}</strong>
+                    <div class="detail-label">Titik Koordinat Lokasi</div>
+                    <div class="detail-value tabular">{{ $pengajuan->lat ?? '-' }}, {{ $pengajuan->lokasi_long ?? '-' }}</div>
                 </div>
                 @if($pengajuan->lat && $pengajuan->lokasi_long)
-                    <a href="https://www.google.com/maps/search/?api=1&query={{ $pengajuan->lat }},{{ $pengajuan->lokasi_long }}" target="_blank" style="background: #2563eb; color: white; padding: 6px 12px; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500;">
-                        📍 Buka di Google Maps
+                    <a href="https://www.google.com/maps/search/?api=1&query={{ $pengajuan->lat }},{{ $pengajuan->lokasi_long }}" target="_blank" rel="noopener" class="btn btn-sm btn-soft-blue">
+                        Buka di Google Maps &rarr;
                     </a>
                 @endif
             </div>
 
             @if($pengajuan->catatan_admin)
-                <div style="grid-column: 1 / -1; background: #fffbeb; padding: 14px 16px; border-radius: 6px; border: 1px solid #fef3c7;">
-                    <span style="font-size: 12px; color: #92400e; font-weight: bold; display: block;">Catatan Verifikator:</span>
-                    <p style="margin: 4px 0 0 0; color: #78350f;">{{ $pengajuan->catatan_admin }}</p>
+                <div class="ui-alert ui-alert-warning" style="grid-column: 1 / -1; margin-block-end: 0;">
+                    <strong>Catatan Verifikator:</strong>
+                    <div style="margin-block-start: 4px;">{{ $pengajuan->catatan_admin }}</div>
                 </div>
             @endif
         </div>
     </div>
+</div>
 
-    <!-- Dokumen Lampiran -->
-    <div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-        <h4 style="font-size: 16px; font-weight: bold; color: #1f2937; margin: 0 0 15px 0;">Dokumen Lampiran Persyaratan</h4>
+<!-- 2. Dokumen Lampiran -->
+<div class="ui-card">
+    <div class="ui-card-head">
+        <h2 class="ui-card-title">Dokumen Lampiran Persyaratan</h2>
+    </div>
+    <div class="ui-card-body">
         @if($pengajuan->dokumen && $pengajuan->dokumen->count() > 0)
-            <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 15px;">
+            <div class="detail-grid">
                 @foreach($pengajuan->dokumen as $dok)
-                    <div style="border: 1px solid #e5e7eb; border-radius: 6px; padding: 12px; text-align: center;">
-                        <span style="font-size: 12px; font-weight: 600; color: #4b5563; display: block; margin-bottom: 8px;">{{ $dok->jenis_dokumen }}</span>
+                    <div class="detail-item" style="text-align: center;">
+                        <div class="detail-label" style="margin-block-end: 10px;">{{ $dok->jenis_dokumen }}</div>
                         @if(Str::endsWith(strtolower($dok->file_path), ['.jpg', '.jpeg', '.png', '.webp']))
-                            <a href="{{ $dok->file_url }}" target="_blank">
-                                <img src="{{ $dok->file_url }}" alt="{{ $dok->jenis_dokumen }}" style="max-width: 100%; max-height: 140px; object-fit: contain; border-radius: 4px; border: 1px solid #f1f5f9;">
+                            <a href="{{ $dok->file_url }}" target="_blank" rel="noopener">
+                                <img src="{{ $dok->file_url }}" alt="{{ $dok->jenis_dokumen }}" style="max-inline-size: 100%; max-block-size: 160px; object-fit: contain; margin-inline: auto; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
                             </a>
                         @else
-                            <a href="{{ $dok->file_url }}" target="_blank" style="display: inline-block; padding: 8px 14px; background: #f3f4f6; color: #2563eb; border-radius: 6px; text-decoration: none; font-size: 13px; font-weight: 500;">
-                                📄 Lihat Dokumen (PDF)
+                            <a href="{{ $dok->file_url }}" target="_blank" rel="noopener" class="btn btn-sm btn-soft-blue">
+                                Lihat Dokumen (PDF)
                             </a>
                         @endif
                     </div>
                 @endforeach
             </div>
         @else
-            <p style="color: #9ca3af; font-size: 14px; margin: 0;">Tidak ada dokumen lampiran yang diunggah.</p>
+            <div class="empty-state">Tidak ada dokumen lampiran yang diunggah.</div>
         @endif
     </div>
+</div>
 
-    <!-- Riwayat Histori Perjalanan Pengajuan -->
-    @if($pengajuan->histori && $pengajuan->histori->count() > 0)
-    <div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-        <h4 style="font-size: 16px; font-weight: bold; color: #1f2937; margin: 0 0 15px 0;">Riwayat Status Pengajuan</h4>
-        <div style="display: flex; flex-direction: column; gap: 12px;">
+<!-- 3. Riwayat Status -->
+@if($pengajuan->histori && $pengajuan->histori->count() > 0)
+<div class="ui-card">
+    <div class="ui-card-head">
+        <h2 class="ui-card-title">Riwayat Status Pengajuan</h2>
+    </div>
+    <div class="ui-card-body">
+        <div class="activity-list">
             @foreach($pengajuan->histori as $h)
-                <div style="display: flex; gap: 12px; font-size: 14px; border-left: 2px solid #3b82f6; padding-left: 14px;">
-                    <div style="flex: 1;">
-                        <div style="display: flex; justify-content: space-between;">
-                            <strong style="text-transform: capitalize; color: #1f2937;">Status: {{ $h->status }}</strong>
-                            <span style="font-size: 12px; color: #9ca3af;">{{ $h->created_at ? $h->created_at->format('d M Y H:i') : '-' }}</span>
+                <div class="activity-row" style="align-items: flex-start;">
+                    <div class="activity-main" style="align-items: flex-start;">
+                        <div class="activity-avatar" aria-hidden="true">{{ strtoupper(substr($h->status ?? 'S', 0, 1)) }}</div>
+                        <div class="activity-text">
+                            <div class="activity-name" style="text-transform: capitalize;">Status: {{ $h->status }}</div>
+                            <div class="activity-meta" style="white-space: normal;">{{ $h->catatan ?? '-' }}</div>
+                            @if($h->user)
+                                <div class="cell-sub">Diproses oleh: {{ $h->user->nama_lengkap }}</div>
+                            @endif
                         </div>
-                        <p style="color: #4b5563; margin: 4px 0 0 0; font-size: 13px;">{{ $h->catatan ?? '-' }}</p>
-                        @if($h->user)
-                            <span style="font-size: 12px; color: #6b7280;">Diproses oleh: {{ $h->user->nama_lengkap }}</span>
-                        @endif
+                    </div>
+                    <div class="activity-end">
+                        <span class="cell-sub tabular">{{ $h->created_at ? $h->created_at->format('d M Y H:i') : '-' }}</span>
                     </div>
                 </div>
             @endforeach
         </div>
     </div>
-    @endif
-
-    <!-- Tombol Navigasi & Aksi -->
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 10px;">
-        <a href="{{ route('admin.pengajuan.index') }}" style="color: #4b5563; text-decoration: none; font-size: 14px; font-weight: 500;">
-            &larr; Kembali ke Daftar Pengajuan
-        </a>
-        @if(auth()->user()->hasPermission('pengajuan.update') || auth()->user()->hasPermission('pengajuan.verify'))
-        <a href="{{ route('admin.pengajuan.edit', $pengajuan) }}" style="background: #d97706; color: white; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-size: 14px; font-weight: 600;">
-            ✏️ Ubah Status / Verifikasi Pengajuan
-        </a>
-        @endif
-    </div>
-
 </div>
+@endif
 @endsection

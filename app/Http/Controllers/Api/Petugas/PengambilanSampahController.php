@@ -23,7 +23,7 @@ class PengambilanSampahController extends Controller
         $penugasans = PenugasanWilayah::where('user_id', $user->id)->get();
         $assignedKecamatanIds = $penugasans->pluck('kecamatan_id')->filter()->unique()->toArray();
 
-        $query = Tps::with(['kecamatan', 'desa'])
+        $query = Tps::with(['kecamatan', 'desa', 'wajibRetribusis'])
             ->where('status_aktif', true);
 
         // Jika petugas ditugaskan ke kecamatan tertentu, bisa filter atau prioritaskan
@@ -37,15 +37,32 @@ class PengambilanSampahController extends Controller
         $longUser = $request->filled('long') && is_numeric($request->long) ? (float) $request->long : null;
 
         $today = Carbon::today()->toDateString();
+        $siklusService = app(\App\Services\SiklusPengambilanService::class);
 
-        $data = $allTps->map(function ($tps) use ($latUser, $longUser, $today, $assignedKecamatanIds) {
+        $data = $allTps->map(function ($tps) use ($latUser, $longUser, $today, $assignedKecamatanIds, $siklusService) {
             $pengambilanHariIni = PengambilanSampah::with('petugas:id,nama_lengkap')
                 ->where('tps_id', $tps->id)
                 ->whereDate('tanggal_ambil', $today)
                 ->latest()
                 ->first();
 
-            $totalWarga = $tps->wajibRetribusis()->count();
+            $wargas = $tps->wajibRetribusis;
+            $totalWarga = $wargas->count();
+            $wargaSelesai = 0;
+            $wargaTerlambat = 0;
+
+            foreach ($wargas as $w) {
+                $w->setRelation('tps', $tps);
+                $st = $siklusService->hitungStatus($w);
+                if (!empty($st['sudah_diambil'])) {
+                    $wargaSelesai++;
+                } elseif (($st['status'] ?? '') === 'terlambat') {
+                    $wargaTerlambat++;
+                }
+            }
+
+            $wargaBelum = max(0, $totalWarga - $wargaSelesai);
+            $semuaWargaSelesai = $totalWarga > 0 ? ($wargaBelum === 0) : ($pengambilanHariIni !== null);
 
             $jarak = null;
             if ($latUser !== null && $longUser !== null) {
@@ -53,22 +70,26 @@ class PengambilanSampahController extends Controller
             }
 
             return [
-                'id'                   => $tps->id,
-                'kode_tps'             => $tps->kode_tps,
-                'nama_tps'             => $tps->nama_tps,
-                'alamat'               => $tps->alamat,
-                'kapasitas'            => $tps->kapasitas,
-                'latitude'             => $tps->latitude,
-                'longitude'            => $tps->longitude,
-                'qr_code'              => $tps->qr_code,
-                'kecamatan_id'         => $tps->kecamatan_id,
-                'nama_kecamatan'       => $tps->kecamatan?->kecamatan,
-                'desa_id'              => $tps->desa_id,
-                'nama_desa'            => $tps->desa?->desa,
-                'is_wilayah_tugas'     => in_array($tps->kecamatan_id, $assignedKecamatanIds),
-                'total_warga'          => $totalWarga,
-                'sudah_diambil_hari_ini'=> $pengambilanHariIni !== null,
-                'pengambilan_terakhir' => $pengambilanHariIni ? [
+                'id'                     => $tps->id,
+                'kode_tps'               => $tps->kode_tps,
+                'nama_tps'               => $tps->nama_tps,
+                'alamat'                 => $tps->alamat,
+                'kapasitas'              => $tps->kapasitas,
+                'latitude'               => $tps->latitude,
+                'longitude'              => $tps->longitude,
+                'qr_code'                => $tps->qr_code,
+                'kecamatan_id'           => $tps->kecamatan_id,
+                'nama_kecamatan'         => $tps->kecamatan?->kecamatan,
+                'desa_id'                => $tps->desa_id,
+                'nama_desa'              => $tps->desa?->desa,
+                'is_wilayah_tugas'       => in_array($tps->kecamatan_id, $assignedKecamatanIds),
+                'total_warga'            => $totalWarga,
+                'warga_selesai'          => $wargaSelesai,
+                'warga_belum'            => $wargaBelum,
+                'warga_terlambat'        => $wargaTerlambat,
+                'semua_warga_selesai'    => $semuaWargaSelesai,
+                'sudah_diambil_hari_ini' => $semuaWargaSelesai,
+                'pengambilan_terakhir'   => $pengambilanHariIni ? [
                     'id'            => $pengambilanHariIni->id,
                     'jam_ambil'     => $pengambilanHariIni->jam_ambil,
                     'volume_sampah' => $pengambilanHariIni->volume_sampah,
@@ -76,7 +97,7 @@ class PengambilanSampahController extends Controller
                     'petugas'       => $pengambilanHariIni->petugas?->nama_lengkap,
                     'catatan'       => $pengambilanHariIni->catatan,
                 ] : null,
-                'jarak_km'             => $jarak,
+                'jarak_km'               => $jarak,
             ];
         });
 
@@ -265,10 +286,14 @@ class PengambilanSampahController extends Controller
                 'rt'                    => $w->rt,
                 'rw'                    => $w->rw,
                 'no_hp'                 => $w->no_hp,
+                'latitude'              => $w->getEffectiveLatitude(),
+                'longitude'             => $w->getEffectiveLongitude(),
                 'desa'                  => $w->desa?->desa,
                 'kecamatan'             => $w->kecamatan?->kecamatan,
                 'tps_id'                => $w->tps_id,
                 'nama_tps'              => $w->tps?->nama_tps,
+                'tps_latitude'          => $w->tps?->latitude !== null ? (float) $w->tps->latitude : null,
+                'tps_longitude'         => $w->tps?->longitude !== null ? (float) $w->tps->longitude : null,
                 'status_pengambilan'    => $statusSiklus,
                 'status'                => $statusSiklus['status'],
                 'label'                 => $statusSiklus['label'],
@@ -347,18 +372,20 @@ class PengambilanSampahController extends Controller
         ]);
 
         // Kirim Push Notifikasi FCM ke HP Warga jika ada wajib_retribusi_id
+        $notifSent = false;
         if ($wajibRetribusiId) {
             try {
                 $warga = \App\Models\WajibRetribusi::with('user')->find($wajibRetribusiId);
                 if ($warga && $warga->user) {
                     $jam = Carbon::now()->format('H:i');
-                    app(\App\Services\FcmNotificationService::class)->sendToUser(
+                    $notifSent = app(\App\Services\FcmNotificationService::class)->sendToUser(
                         $warga->user,
-                        'Sampah Rumah Anda Telah Diambil 🚛',
+                        'Sampah Rumah Anda Telah Diambil',
                         "Petugas telah selesai mengambil sampah di rumah Anda pada pukul {$jam} WIB.",
                         [
                             'type' => 'pengambilan_sampah',
                             'wajib_retribusi_id' => (string) $wajibRetribusiId,
+                            'pengambilan_id' => (string) $pengambilan->id,
                         ]
                     );
                 }
@@ -368,9 +395,10 @@ class PengambilanSampahController extends Controller
         }
 
         return response()->json([
-            'success' => true,
-            'message' => 'Pengambilan sampah di rumah warga berhasil dicatat!',
-            'data'    => $pengambilan->load(['tps.kecamatan', 'tps.desa', 'petugas:id,nama_lengkap', 'wajibRetribusi']),
+            'success'    => true,
+            'message'    => 'Pengambilan sampah di rumah warga berhasil dicatat!',
+            'notif_sent' => $notifSent,
+            'data'       => $pengambilan->load(['tps.kecamatan', 'tps.desa', 'petugas:id,nama_lengkap', 'wajibRetribusi']),
         ], 201);
     }
 

@@ -31,8 +31,8 @@ class BroadcastNotificationController extends Controller
      */
     public function create()
     {
-        $kecamatans = Kecamatan::with('desas')->orderBy('nama_kecamatan')->get();
-        $desas = Desa::with('kecamatan')->orderBy('nama_desa')->get();
+        $kecamatans = Kecamatan::with('desas')->orderBy('kecamatan')->get();
+        $desas = Desa::with('kecamatan')->orderBy('desa')->get();
 
         $totalWarga = User::where(function ($q) {
             $q->whereHas('roleRelation', fn($sub) => $sub->where('name', 'user'))
@@ -79,7 +79,7 @@ class BroadcastNotificationController extends Controller
                 // Cari warga yang memiliki Wajib Retribusi di kecamatan ini
                 $userQuery->whereHas('wajibRetribusis', function ($q) use ($targetNilai) {
                     $q->where('kecamatan_id', $targetNilai)
-                      ->orWhereHas('kecamatan', fn($k) => $k->where('nama_kecamatan', $targetNilai));
+                      ->orWhereHas('kecamatan', fn($k) => $k->where('kecamatan', $targetNilai));
                 });
                 break;
 
@@ -88,7 +88,7 @@ class BroadcastNotificationController extends Controller
                 // Cari warga yang memiliki Wajib Retribusi di desa ini
                 $userQuery->whereHas('wajibRetribusis', function ($q) use ($targetNilai) {
                     $q->where('desa_id', $targetNilai)
-                      ->orWhereHas('desa', fn($d) => $d->where('nama_desa', $targetNilai));
+                      ->orWhereHas('desa', fn($d) => $d->where('desa', $targetNilai));
                 });
                 break;
 

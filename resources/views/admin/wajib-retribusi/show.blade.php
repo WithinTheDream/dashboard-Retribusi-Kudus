@@ -4,79 +4,83 @@
 @section('page-title', 'Detail Wajib Retribusi')
 
 @section('content')
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h3 style="font-size: 18px; font-weight: bold; color: #1f2937;">Detail Wajib Retribusi</h3>
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">{{ $wajibRetribusi->nama_lengkap }}</h1>
+        <p class="page-subtitle">Kode WR: <strong class="tabular">{{ $wajibRetribusi->kode }}</strong> &bull; {{ $wajibRetribusi->jenisRetribusi->nama ?? '-' }}</p>
+    </div>
+    <div class="page-actions">
+        @if(auth()->user()->hasPermission('wajib_retribusi.update'))
+            <a href="{{ route('admin.wajib-retribusi.edit', $wajibRetribusi) }}" class="btn btn-amber">Edit Data</a>
+        @endif
+        <a href="{{ route('admin.wajib-retribusi.index') }}" class="btn btn-secondary">&larr; Kembali</a>
+    </div>
+</div>
 
-        <div>
-            <a href="{{ route('admin.wajib-retribusi.edit', $wajibRetribusi) }}" style="background: #d97706; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 14px;">
-                Edit
-            </a>
-            <a href="{{ route('admin.wajib-retribusi.index') }}" style="color: #4b5563; text-decoration: none; margin-left: 10px;">
-                Kembali
-            </a>
+<div class="ui-card">
+    <div class="ui-card-head">
+        <h2 class="ui-card-title">Informasi Lengkap Wajib Retribusi</h2>
+        @if($wajibRetribusi->status_aktif)
+            <span class="badge badge-emerald">Aktif</span>
+        @else
+            <span class="badge badge-red">Nonaktif</span>
+        @endif
+    </div>
+    <div class="ui-card-body">
+        <div class="detail-grid">
+            <div class="detail-item">
+                <div class="detail-label">Kode WR</div>
+                <div class="detail-value tabular">{{ $wajibRetribusi->kode }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Nama Lengkap</div>
+                <div class="detail-value">{{ $wajibRetribusi->nama_lengkap }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">NIK</div>
+                <div class="detail-value tabular">{{ $wajibRetribusi->nik }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Nomor HP</div>
+                <div class="detail-value tabular">{{ $wajibRetribusi->no_hp }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Nama Usaha</div>
+                <div class="detail-value">{{ $wajibRetribusi->nama_usaha ?? '-' }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">NPWP</div>
+                <div class="detail-value tabular">{{ $wajibRetribusi->npwp ?? '-' }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">NIB</div>
+                <div class="detail-value tabular">{{ $wajibRetribusi->nib ?? '-' }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Jenis Retribusi</div>
+                <div class="detail-value">{{ $wajibRetribusi->jenisRetribusi->kode ?? '-' }} - {{ $wajibRetribusi->jenisRetribusi->nama ?? '-' }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Kecamatan</div>
+                <div class="detail-value">{{ $wajibRetribusi->kecamatan->kecamatan ?? '-' }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Desa / Kelurahan</div>
+                <div class="detail-value">{{ $wajibRetribusi->desa->desa ?? '-' }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">RT / RW</div>
+                <div class="detail-value tabular">{{ $wajibRetribusi->rt }} / {{ $wajibRetribusi->rw }}</div>
+            </div>
+            <div class="detail-item">
+                <div class="detail-label">Kode QR Stiker</div>
+                <div class="detail-value tabular">{{ $wajibRetribusi->qr_code ?? '-' }}</div>
+            </div>
+            <div class="detail-item" style="grid-column: 1 / -1;">
+                <div class="detail-label">Alamat Lengkap</div>
+                <div class="detail-value">{{ $wajibRetribusi->alamat }}</div>
+            </div>
         </div>
     </div>
-
-    <table style="width: 100%; border-collapse: collapse;">
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; width: 200px; font-weight: bold; color: #374151;">Kode</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->kode }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">Nama Lengkap</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->nama_lengkap }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">NIK</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->nik }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">Nama Usaha</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->nama_usaha ?? '-' }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">NPWP</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->npwp ?? '-' }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">NIB</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->nib ?? '-' }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">Jenis Retribusi</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->jenisRetribusi->kode ?? '-' }} - {{ $wajibRetribusi->jenisRetribusi->nama ?? '-' }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">Kecamatan</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->kecamatan->kecamatan ?? '-' }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">Desa</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->desa->desa ?? '-' }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">Alamat</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->alamat }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">RT / RW</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->rt }} / {{ $wajibRetribusi->rw }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">No. HP</td>
-            <td style="padding: 12px; color: #1f2937;">{{ $wajibRetribusi->no_hp }}</td>
-        </tr>
-        <tr style="border-bottom: 1px solid #e5e7eb;">
-            <td style="padding: 12px; font-weight: bold; color: #374151;">Status</td>
-            <td style="padding: 12px;">
-                @if($wajibRetribusi->status_aktif)
-                    <span style="background: #d1fae5; color: #065f46; padding: 4px 8px; border-radius: 4px; font-size: 12px;">Aktif</span>
-                @else
-                    <span style="background: #fee2e2; color: #991b1b; padding: 4px 8px; border-radius: 4px; font-size: 12px;">Nonaktif</span>
-                @endif
-            </td>
-        </tr>
-    </table>
 </div>
 @endsection
