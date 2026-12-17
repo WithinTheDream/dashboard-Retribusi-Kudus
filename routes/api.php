@@ -70,9 +70,11 @@ Route::prefix('mobile')->group(function () {
 
             // TPS, Rute Warga, QR Code & Pengambilan Sampah
             Route::get('/tps', [PetugasPengambilanController::class, 'tps']);
+            Route::get('/tps/{tps}', [PetugasPengambilanController::class, 'showTps']);
             Route::get('/rute-warga', [PetugasPengambilanController::class, 'ruteWarga']);
             Route::post('/scan-qr', [PetugasPengambilanController::class, 'scanQr'])
                 ->middleware('throttle:sensitive-api');
+            Route::get('/pengambilan-sampah', [PetugasPengambilanController::class, 'riwayat']);
             Route::post('/pengambilan-sampah', [PetugasPengambilanController::class, 'store'])
                 ->middleware('throttle:sensitive-api');
         });

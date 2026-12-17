@@ -1,6 +1,6 @@
 # 17 — Master Checklist Progres Pengujian (`Testing Progress`)
 
-Gunakan dokumen ini untuk melacak progres eksekusi seluruh **238 Test Case** manual secara terpusat.
+Gunakan dokumen ini untuk melacak progres eksekusi seluruh **245 Test Case** manual secara terpusat.
 Tandai `[x]` setelah test case selesai diuji dan catat status akhirnya (`Passed` / `Failed` / `Blocked`).
 
 ---
@@ -9,16 +9,16 @@ Tandai `[x]` setelah test case selesai diuji dan catat status akhirnya (`Passed`
 
 | Modul / Dokumen | Jumlah TC | Critical | High | Medium | Low | Passed | Failed | Blocked |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| [04_WEB_ADMIN_TESTING.md](./04_WEB_ADMIN_TESTING.md) | 90 | 20 | 41 | 26 | 3 | 0 | 0 | 0 |
+| [04_WEB_ADMIN_TESTING.md](./04_WEB_ADMIN_TESTING.md) | 92 | 20 | 43 | 26 | 3 | 0 | 0 | 0 |
 | [05_MOBILE_WARGA_TESTING.md](./05_MOBILE_WARGA_TESTING.md) | 40 | 9 | 22 | 9 | 0 | 0 | 0 | 0 |
-| [06_MOBILE_PETUGAS_TESTING.md](./06_MOBILE_PETUGAS_TESTING.md) | 34 | 16 | 9 | 9 | 0 | 0 | 0 | 0 |
+| [06_MOBILE_PETUGAS_TESTING.md](./06_MOBILE_PETUGAS_TESTING.md) | 39 | 18 | 12 | 9 | 0 | 0 | 0 | 0 |
 | [07_OFFLINE_SYNC_TESTING.md](./07_OFFLINE_SYNC_TESTING.md) | 16 | 7 | 7 | 2 | 0 | 0 | 0 | 0 |
 | [08_MIDTRANS_TESTING.md](./08_MIDTRANS_TESTING.md) | 12 | 6 | 4 | 2 | 0 | 0 | 0 | 0 |
 | [09_FCM_TESTING.md](./09_FCM_TESTING.md) | 8 | 2 | 2 | 4 | 0 | 0 | 0 | 0 |
 | [10_END_TO_END_SCENARIOS.md](./10_END_TO_END_SCENARIOS.md) | 9 | 8 | 1 | 0 | 0 | 0 | 0 | 0 |
 | [11_API_AND_SECURITY_TESTING.md](./11_API_AND_SECURITY_TESTING.md) | 17 | 12 | 5 | 0 | 0 | 0 | 0 | 0 |
 | [12_UI_UX_TESTING.md](./12_UI_UX_TESTING.md) | 12 | 0 | 4 | 8 | 0 | 0 | 0 | 0 |
-| **TOTAL KESELURUHAN** | **238** | **80** | **95** | **60** | **3** | **0** | **0** | **0** |
+| **TOTAL KESELURUHAN** | **245** | **82** | **100** | **60** | **3** | **0** | **0** | **0** |
 
 ---
 
@@ -112,13 +112,15 @@ Tandai `[x]` setelah test case selesai diuji dan catat status akhirnya (`Passed`
 - [ ] `TC-PTG-07` — Hapus Akun Petugas Uji *(Medium)*
 - [ ] `TC-PTG-08` — Dropdown Dinamis Kecamatan → Desa Form Penugasan *(Medium)*
 
-### J. TPS, Rute & Pengambilan Sampah (6 TC)
+### J. TPS, Rute & Pengambilan Sampah (8 TC)
 - [ ] `TC-TPS-01` — CRUD Master TPS & Koordinat *(High)*
 - [ ] `TC-TPS-02` — Format QR Code TPS & Non-Duplikasi Kode *(Medium)*
 - [ ] `TC-TPS-03` — Penugasan Pengambilan vs Penagihan *(High)*
 - [ ] `TC-TPS-04` — Pengelolaan Jadwal & Relasi TPS ke Wilayah/WR *(Medium)*
 - [ ] `TC-TPS-05` — Monitoring & Filter Riwayat Pengambilan Sampah *(High)*
 - [ ] `TC-TPS-06` — Nonaktifkan TPS & Efek pada API Petugas *(Medium)*
+- [ ] `TC-TPS-07` — Pengaturan Siklus Global vs Override TPS & RBAC *(High)*
+- [ ] `TC-TPS-08` — Verifikasi TPS Auto-Clustering Haversine *(High)*
 
 ### K. Pengguna, Role & Permission (7 TC)
 - [ ] `TC-USR-01` — Tambah & Edit Pengguna + Sinkronisasi `role`/`role_id` *(High)*
@@ -152,12 +154,12 @@ Tandai `[x]` setelah test case selesai diuji dan catat status akhirnya (`Passed`
 
 ---
 
-## 3. Mobile Petugas (`06_MOBILE_PETUGAS_TESTING.md` — 34 TC)
+## 3. Mobile Petugas (`06_MOBILE_PETUGAS_TESTING.md` — 39 TC)
 - [ ] `TC-PTG-DASH-01` *(Critical)* | [ ] `TC-PTG-DASH-02` *(Medium)* | [ ] `TC-PTG-DASH-03` *(Medium)* | [ ] `TC-PTG-DASH-04` *(High)* | [ ] `TC-PTG-DASH-05` *(Medium)* | [ ] `TC-PTG-DASH-06` *(Critical)*
 - [ ] `TC-PTG-BYR-01` *(Critical)* | [ ] `TC-PTG-BYR-02` *(High)* | [ ] `TC-PTG-BYR-03` *(High)* | [ ] `TC-PTG-BYR-04` *(Critical)* | [ ] `TC-PTG-BYR-05` *(Critical)*
-- [ ] `TC-PTG-RUTE-01` *(High)* | [ ] `TC-PTG-RUTE-02` *(Medium)* | [ ] `TC-PTG-RUTE-03` *(High)* | [ ] `TC-PTG-RUTE-04` *(Medium)* | [ ] `TC-PTG-RUTE-05` *(Critical)*
-- [ ] `TC-PTG-QR-01` *(Critical)* | [ ] `TC-PTG-QR-02` *(Critical)* | [ ] `TC-PTG-QR-03` *(High)* | [ ] `TC-PTG-QR-04` *(Critical)* | [ ] `TC-PTG-QR-05` *(High)* | [ ] `TC-PTG-QR-06` *(Medium)*
-- [ ] `TC-PTG-AMB-01` *(Critical)* | [ ] `TC-PTG-AMB-02` *(Medium)* | [ ] `TC-PTG-AMB-03` *(High)* | [ ] `TC-PTG-AMB-04` *(Critical)* | [ ] `TC-PTG-AMB-05` *(High)*
+- [ ] `TC-PTG-RUTE-01` *(High)* | [ ] `TC-PTG-RUTE-02` *(Medium)* | [ ] `TC-PTG-RUTE-03` *(High)* | [ ] `TC-PTG-RUTE-04` *(Medium)* | [ ] `TC-PTG-RUTE-05` *(Critical)* | [ ] `TC-PTG-RUTE-06` *(Critical)* | [ ] `TC-PTG-RUTE-07` *(High)* | [ ] `TC-PTG-RUTE-08` *(High)*
+- [ ] `TC-PTG-QR-01` *(Critical)* | [ ] `TC-PTG-QR-02` *(Critical)* | [ ] `TC-PTG-QR-03` *(High)* | [ ] `TC-PTG-QR-04` *(Critical)* | [ ] `TC-PTG-QR-05` *(High)* | [ ] `TC-PTG-QR-06` *(Medium)* | [ ] `TC-PTG-QR-07` *(Critical)*
+- [ ] `TC-PTG-AMB-01` *(Critical)* | [ ] `TC-PTG-AMB-02` *(Medium)* | [ ] `TC-PTG-AMB-03` *(High)* | [ ] `TC-PTG-AMB-04` *(Critical)* | [ ] `TC-PTG-AMB-05` *(High)* | [ ] `TC-PTG-AMB-06` *(High)*
 - [ ] `TC-PTG-STR-01` *(Critical)* | [ ] `TC-PTG-STR-02` *(Critical)* | [ ] `TC-PTG-STR-03` *(Medium)* | [ ] `TC-PTG-STR-04` *(Critical)* | [ ] `TC-PTG-STR-05` *(Critical)* | [ ] `TC-PTG-STR-06` *(Medium)* | [ ] `TC-PTG-STR-07` *(Critical)*
 
 ---

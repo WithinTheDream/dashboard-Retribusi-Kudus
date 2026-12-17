@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\PenggunaController;
 use App\Http\Controllers\Admin\PetugasController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\SetoranController;
+use App\Http\Controllers\Admin\SettingController;
 use App\Http\Controllers\Admin\TagihanController;
 use App\Http\Controllers\Admin\TarifController;
 use App\Http\Controllers\Admin\TpsController;
@@ -96,8 +97,14 @@ Route::middleware(['auth', 'admin'])
             ->middleware('permission:audit.view')
             ->name('audit-logs.index');
 
-        // 9. Sistem: Pengguna, Role & Banner
+        // 9. Sistem: Pengguna, Role, Banner & Pengaturan Siklus
         Route::resource('pengguna', PenggunaController::class)->except(['show']);
         Route::resource('roles', RoleController::class)->except(['show']);
         Route::resource('banners', BannerController::class)->except(['show']);
+        Route::get('pengaturan', [SettingController::class, 'index'])
+            ->middleware('permission:pengaturan.view')
+            ->name('pengaturan.index');
+        Route::post('pengaturan', [SettingController::class, 'update'])
+            ->middleware('permission:pengaturan.update')
+            ->name('pengaturan.update');
     });

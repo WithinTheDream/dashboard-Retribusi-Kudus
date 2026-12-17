@@ -45,7 +45,8 @@
 
     $hasSystemMenu = $currentUser->hasPermission('users.view')
         || $currentUser->hasPermission('roles.view')
-        || $currentUser->hasPermission('banner.view');
+        || $currentUser->hasPermission('banner.view')
+        || $currentUser->hasPermission('pengaturan.view');
 @endphp
 
 <div class="app-shell" id="appShell">
@@ -218,7 +219,8 @@
                 @php
                     $isSysActive = request()->routeIs('admin.pengguna.*')
                         || request()->routeIs('admin.roles.*')
-                        || request()->routeIs('admin.banners.*');
+                        || request()->routeIs('admin.banners.*')
+                        || request()->routeIs('admin.pengaturan.*');
                 @endphp
                 <div class="dropdown-group {{ $isSysActive ? 'open' : '' }}" data-menu="sistem">
                     <button type="button" class="dropdown-toggle {{ $isSysActive ? 'has-active' : '' }}" aria-expanded="{{ $isSysActive ? 'true' : 'false' }}">
@@ -244,6 +246,10 @@
 
                         @if($currentUser->hasPermission('banner.view'))
                             <a href="{{ route('admin.banners.index') }}" class="sub-nav-item {{ request()->routeIs('admin.banners.*') ? 'active' : '' }}">Banner Slideshow</a>
+                        @endif
+
+                        @if($currentUser->hasPermission('pengaturan.view'))
+                            <a href="{{ route('admin.pengaturan.index') }}" class="sub-nav-item {{ request()->routeIs('admin.pengaturan.*') ? 'active' : '' }}">Siklus Pengambilan</a>
                         @endif
                     </div>
                 </div>

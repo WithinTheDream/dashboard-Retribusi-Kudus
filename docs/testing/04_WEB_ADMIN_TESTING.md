@@ -2357,6 +2357,65 @@ Seluruh menu, tombol, dan route mengikuti implementasi terbaru pada `routes/web.
 
 ---
 
+### TC-TPS-07 — Pengaturan Siklus Pengambilan Global vs Override per TPS & RBAC
+- **Prioritas:** High
+- **Jenis pengujian:** Positive / Security (Tahap 1 Integration)
+- **Role:** `qa_admindinas`, `qa_pimpinan` (read-only), `qa_bendahara` (ditolak)
+- **Platform:** Web Admin
+- **Precondition:** `PermissionSeeder` & `RolePermissionSeeder` terbaru sudah dijalankan.
+- **Test Data:** Siklus Global `7` hari, Toleransi `2` hari, Override `TPS-BAE-001` = `3` hari.
+- **Lokasi Menu:** Sidebar → **Pengaturan Sistem → Siklus Pengambilan** (`/admin/pengaturan`).
+
+**Langkah pengujian:**
+1. Login `qa_bendahara` → akses `/admin/pengaturan` → harus `403 Forbidden`.
+2. Login `qa_pimpinan` → buka `/admin/pengaturan` → dapat melihat (`200 OK`) dalam mode read-only (tombol simpan tidak tampil, POST ditolak `403`).
+3. Login `qa_admindinas` → ubah Siklus Global menjadi `7` hari, Toleransi `2` hari, dan isi Override `TPS-BAE-001` = `3` hari → klik **Simpan Pengaturan Siklus**.
+4. Cek `/admin/audit-logs` bahwa perubahan tercatat.
+5. *(Opsional)* Uji ubah satuan ke `Menit` (mode simulasi) → pastikan siklus global menit berlaku di API `/petugas/rute-warga`, lalu kembalikan ke `2` hari, toleransi `1` hari, override kosong.
+
+**Expected Result:**
+- Aturan prioritas siklus bekerja eksak (`global_menit` > `tps_override` > `global` > `tps_default`), prinsip least privilege terjaga, dan Audit Log tercatat.
+
+**Backend Verification:** `GET/POST /admin/pengaturan`, `SELECT * FROM system_settings WHERE "group" = 'pengambilan';`, `SELECT kode_tps, interval_hari, interval_override_hari FROM tps;`.
+
+**Postcondition / Cleanup:** Kembalikan pengaturan siklus ke `2 hari`, toleransi `1 hari`, override kosong.
+**Actual Result:**
+**Testing Status:**
+- [ ] Not Tested
+- [ ] Passed
+- [ ] Failed
+- [ ] Blocked
+
+---
+
+### TC-TPS-08 — Verifikasi TPS Auto-Clustering Haversine Saat Pengajuan Disetujui
+- **Prioritas:** High
+- **Jenis pengujian:** Positive / Edge Case (Tahap 1 Integration)
+- **Role:** `qa_admindinas`
+- **Platform:** Web Admin
+- **Precondition:** Kecamatan `Bae` memiliki `TPS-BAE-001` aktif di Desa Dersalam.
+- **Test Data:** Pengajuan `REG-QA-202609-0002` (Kec. Bae) yang disetujui menjadi WR baru.
+- **Lokasi Menu:** `/admin/pengajuan/{id}/edit` → `/admin/wajib-retribusi`.
+
+**Langkah pengujian:**
+1. Setujui pengajuan di wilayah yang memiliki TPS aktif → cek `wajib_retribusis.tps_id` otomatis terisi TPS aktif terdekat dalam wilayah (Desa sama → Kecamatan sama via Haversine).
+2. Pastikan WR lama yang sudah memiliki `tps_id` manual tidak berubah secara massal.
+
+**Expected Result:**
+- `TpsAssignmentService` hanya memilih TPS aktif dalam Kecamatan/Desa yang sesuai tanpa mengubah penugasan manual WR existing.
+
+**Backend Verification:** `SELECT kode, tps_id FROM wajib_retribusis ORDER BY id DESC LIMIT 3;`
+
+**Postcondition / Cleanup:** Tidak ada.
+**Actual Result:**
+**Testing Status:**
+- [ ] Not Tested
+- [ ] Passed
+- [ ] Failed
+- [ ] Blocked
+
+---
+
 ## K. Pengguna, Role & Permission
 
 ### TC-USR-01 — Tambah & Edit Akun Pengguna Web Admin + Sinkronisasi `role` dan `role_id`

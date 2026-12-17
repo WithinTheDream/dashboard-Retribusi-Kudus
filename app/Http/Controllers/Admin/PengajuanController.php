@@ -9,10 +9,10 @@ use App\Models\HistoriPengajuan;
 use App\Models\JenisRetribusi;
 use App\Models\Kecamatan;
 use App\Models\PengajuanWajibRetribusi;
-use App\Models\Tps;
 use App\Models\WajibRetribusi;
 use App\Services\AuditLogService;
 use App\Services\FcmNotificationService;
+use App\Services\TpsAssignmentService;
 use App\Services\WilayahAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -275,31 +275,37 @@ class PengajuanController extends Controller
 
     private function ensureWajibRetribusiCreated(PengajuanWajibRetribusi $pengajuan): WajibRetribusi
     {
-        $defaultTps = Tps::where('desa_id', $pengajuan->desa_id)
-            ->where('status_aktif', true)
-            ->first();
+        $existing = WajibRetribusi::where('pengajuan_id', $pengajuan->id)->first();
+        if ($existing) {
+            return $existing;
+        }
 
-        return WajibRetribusi::firstOrCreate(
-            ['pengajuan_id' => $pengajuan->id],
-            [
-                'kode' => 'WR-'.date('Ym').str_pad((string) $pengajuan->id, 4, '0', STR_PAD_LEFT),
-                'qr_code' => WajibRetribusi::generateUniqueQrCode(),
-                'user_id' => $pengajuan->user_id,
-                'nik' => $pengajuan->nik,
-                'nama_lengkap' => $pengajuan->nama_lengkap,
-                'nama_usaha' => $pengajuan->nama_usaha,
-                'kecamatan_id' => $pengajuan->kecamatan_id,
-                'desa_id' => $pengajuan->desa_id,
-                'alamat' => $pengajuan->alamat,
-                'rt' => $pengajuan->rt,
-                'rw' => $pengajuan->rw,
-                'latitude' => $pengajuan->latitude,
-                'longitude' => $pengajuan->longitude,
-                'no_hp' => $pengajuan->no_hp,
-                'jenis_retribusi_id' => $pengajuan->jenis_retribusi_id,
-                'tps_id' => $defaultTps?->id,
-                'status_aktif' => true,
-            ]
+        $defaultTps = app(TpsAssignmentService::class)->findEligibleTps(
+            $pengajuan->latitude !== null ? (float) $pengajuan->latitude : null,
+            $pengajuan->longitude !== null ? (float) $pengajuan->longitude : null,
+            $pengajuan->kecamatan_id ? (int) $pengajuan->kecamatan_id : null,
+            $pengajuan->desa_id ? (int) $pengajuan->desa_id : null,
         );
+
+        return WajibRetribusi::create([
+            'pengajuan_id' => $pengajuan->id,
+            'kode' => 'WR-'.date('Ym').str_pad((string) $pengajuan->id, 4, '0', STR_PAD_LEFT),
+            'qr_code' => WajibRetribusi::generateUniqueQrCode(),
+            'user_id' => $pengajuan->user_id,
+            'nik' => $pengajuan->nik,
+            'nama_lengkap' => $pengajuan->nama_lengkap,
+            'nama_usaha' => $pengajuan->nama_usaha,
+            'kecamatan_id' => $pengajuan->kecamatan_id,
+            'desa_id' => $pengajuan->desa_id,
+            'alamat' => $pengajuan->alamat,
+            'rt' => $pengajuan->rt,
+            'rw' => $pengajuan->rw,
+            'latitude' => $pengajuan->latitude,
+            'longitude' => $pengajuan->longitude,
+            'no_hp' => $pengajuan->no_hp,
+            'jenis_retribusi_id' => $pengajuan->jenis_retribusi_id,
+            'tps_id' => $defaultTps?->id,
+            'status_aktif' => true,
+        ]);
     }
 }

@@ -91,18 +91,29 @@ Daftar tagihan `belum_bayar` untuk WR aktif dalam wilayah penugasan bertipe `pen
 - Membungkus transaksi tunai belum disetor ke satu `Setoran` (`status_setoran = 'menunggu'`) dengan lock `active_pembayaran_id`.
 
 ### `GET /api/mobile/petugas/tps`
-Daftar TPS aktif pada wilayah penugasan bertipe `pengambilan` / `keduanya` beserta status pengambilan & jumlah WR.
+Query opsional: `?lat={float}&long={float}`.
+Daftar TPS aktif pada wilayah penugasan bertipe `pengambilan` / `keduanya` beserta progres pengambilan warga per zona (`total_warga`, `jumlah_warga`, `warga_selesai`, `warga_belum`, `warga_terlambat`, `semua_warga_selesai`), status pengambilan langsung TPS (`tps_sudah_diambil_hari_ini`), serta `jarak_km` (Haversine) apabila koordinat petugas dikirim.
+
+### `GET /api/mobile/petugas/tps/{tps}`
+Detail zona TPS (wajib aktif dan dalam cakupan `WilayahAccessService::canAccessTps()`, jika di luar wilayah `403`, jika nonaktif `404`), termasuk 10 riwayat pengambilan TPS terakhir dan daftar warga terurut berdasarkan prioritas siklus.
 
 ### `GET /api/mobile/petugas/rute-warga`
-Query opsional: `?tps_id={id}`. Daftar WR aktif pada wilayah penugasan pengambilan beserta status siklus pengambilan & `qr_code`.
+Query opsional: `?tps_id={id}&lat={float}&long={float}`. Daftar WR aktif pada wilayah penugasan pengambilan lengkap dengan status siklus 4 tingkat (`terlambat`, `belum_pernah`, `menunggu`, `sudah_diambil`), `prioritas` (`1..4`), `urutan_kunjungan`, `nama_tps`/`tps_nama`, `qr_code`, dan `jarak_km` (opsional). Terurut otomatis dari `terlambat (1)` → `belum_pernah (2)` → `menunggu (3)` → `sudah_diambil (4)`.
+
+**Aturan Prioritas Siklus (`SiklusPengambilanService`):**
+1. Jika `system_settings.siklus_pengambilan_satuan === 'menit'` (simulasi/QA): selalu pakai `siklus_pengambilan_nilai` menit global (`sumber: 'global_menit'`).
+2. Mode `hari`: Prioritas 1 `tps.interval_override_hari` (`tps_override`) → Prioritas 2 `system_settings.siklus_pengambilan_nilai` (`global`) → Prioritas 3 fallback `tps.interval_hari` atau default `2` hari (`tps_default`).
 
 ### `POST /api/mobile/petugas/scan-qr` (`throttle:sensitive-api`)
-- Request: `{ "qr_code": "WRQR-..." | "TPSQR-..." }`
-- Validasi QR & cakupan wilayah pengambilan petugas (`404` jika tidak valid, `403` jika di luar wilayah/bukan petugas pengambilan).
+- Request: `{ "qr_code": "WRQR-..." | "TPSQR-...", "tps_id"?: 1 }`
+- Validasi QR & cakupan wilayah pengambilan petugas (`404` jika tidak valid, `403` jika di luar wilayah/bukan petugas pengambilan). Mengembalikan flag `sesuai_tps_rute` apabila `tps_id` disertakan.
+
+### `GET /api/mobile/petugas/pengambilan-sampah`
+Query opsional: `?hari_ini=1&tipe_target=warga|tps&per_page=20`. Riwayat pengambilan sampah yang dicatat oleh petugas aktif (paginasi). Memerlukan penugasan `pengambilan`/`keduanya` (`403` untuk petugas khusus penagihan).
 
 ### `POST /api/mobile/petugas/pengambilan-sampah` (`throttle:sensitive-api`)
 - Multipart form-data: `wajib_retribusi_id` atau `tps_id`, `volume_sampah` (`sedikit|normal|penuh|sangat_penuh`), `catatan`?, `metode_verifikasi` (`qr_scan|manual`), `foto_bukti`? (file gambar `jpg/jpeg/png` maks 5MB).
-- Mengembalikan `409` jika target sudah dicatat pengambilannya pada tanggal hari ini.
+- Baik `qr_scan` maupun fallback `manual` melewati validasi `WilayahAccessService` (`403` lintas wilayah) dan kunci anti-duplikasi harian (`409` jika target sudah dicatat hari ini) serta tercatat pada `audit_logs`.
 
 ---
 
