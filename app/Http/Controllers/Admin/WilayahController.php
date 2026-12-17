@@ -4,6 +4,7 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\Kecamatan;
+use Illuminate\Database\QueryException;
 use Illuminate\Http\Request;
 
 class WilayahController extends Controller
@@ -69,7 +70,11 @@ class WilayahController extends Controller
             return back()->with('error', 'Kecamatan tidak dapat dihapus karena masih memiliki data desa terkait.');
         }
 
-        $kecamatan->delete();
+        try {
+            $kecamatan->delete();
+        } catch (QueryException) {
+            return back()->with('error', 'Kecamatan tidak dapat dihapus karena masih digunakan oleh data lain di sistem.');
+        }
 
         return redirect()->route('admin.wilayah.index')->with('success', 'Kecamatan berhasil dihapus.');
     }

@@ -4,58 +4,68 @@
 @section('page-title', 'Edit Banner Slideshow')
 
 @section('content')
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); max-width: 700px;">
-    <h3 style="font-size: 18px; font-weight: bold; color: #1f2937; margin-bottom: 20px;">Form Edit Banner Mobile</h3>
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Edit Banner Mobile</h1>
+        <p class="page-subtitle">Perbarui judul, deskripsi, gambar, urutan, atau status aktif banner.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ route('admin.banners.index') }}" class="btn btn-secondary">&larr; Kembali</a>
+    </div>
+</div>
 
-    <form action="{{ route('admin.banners.update', $banner) }}" method="POST" enctype="multipart/form-data">
-        @csrf
-        @method('PUT')
+<div class="ui-card" style="max-inline-size: 720px;">
+    <div class="ui-card-head">
+        <h2 class="ui-card-title">Form Edit Banner</h2>
+    </div>
+    <div class="ui-card-body">
+        <form action="{{ route('admin.banners.update', $banner) }}" method="POST" enctype="multipart/form-data">
+            @csrf
+            @method('PUT')
 
-        <div style="margin-bottom: 15px;">
-            <label style="font-weight: bold; margin-bottom: 5px; display: block;">Judul Banner</label>
-            <input type="text" name="judul" value="{{ old('judul', $banner->judul) }}" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-            @error('judul')<small style="color: red;">{{ $message }}</small>@enderror
-        </div>
+            <div class="form-grid">
+                <div class="form-group col-span-full">
+                    <label class="form-label" for="judul">Judul Banner <span class="req">*</span></label>
+                    <input type="text" id="judul" name="judul" value="{{ old('judul', $banner->judul) }}" required class="form-control">
+                    @error('judul')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
 
-        <div style="margin-bottom: 15px;">
-            <label style="font-weight: bold; margin-bottom: 5px; display: block;">Deskripsi / Pesan Singkat (Opsional)</label>
-            <textarea name="deskripsi" rows="3" style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">{{ old('deskripsi', $banner->deskripsi) }}</textarea>
-            @error('deskripsi')<small style="color: red;">{{ $message }}</small>@enderror
-        </div>
+                <div class="form-group col-span-full">
+                    <label class="form-label" for="deskripsi">Deskripsi / Pesan Singkat (Opsional)</label>
+                    <textarea id="deskripsi" name="deskripsi" rows="3" class="form-textarea">{{ old('deskripsi', $banner->deskripsi) }}</textarea>
+                    @error('deskripsi')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
 
-        <div style="margin-bottom: 15px;">
-            <label style="font-weight: bold; margin-bottom: 5px; display: block;">Gambar Saat Ini</label>
-            <div style="margin-bottom: 10px;">
-                <img src="{{ $banner->gambar_url }}" alt="{{ $banner->judul }}" style="width: 200px; height: 100px; object-fit: cover; border-radius: 6px; border: 1px solid #e5e7eb;">
+                <div class="form-group col-span-full">
+                    <label class="form-label">Gambar Saat Ini</label>
+                    <div style="margin-block-end: 10px;">
+                        <img src="{{ $banner->gambar_url }}" alt="{{ $banner->judul }}" style="inline-size: 220px; block-size: 110px; object-fit: cover; border-radius: var(--radius-sm); border: 1px solid var(--border-subtle);">
+                    </div>
+                    <label class="form-label" for="gambar">Ganti Gambar (Opsional)</label>
+                    <input type="file" id="gambar" name="gambar" accept="image/*" class="form-control">
+                    <span class="form-hint">Kosongkan jika tidak ingin mengganti gambar saat ini.</span>
+                    @error('gambar')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="urutan">Urutan Tampilan</label>
+                    <input type="number" id="urutan" name="urutan" value="{{ old('urutan', $banner->urutan) }}" min="0" class="form-control tabular">
+                    @error('urutan')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group" style="justify-content: flex-end;">
+                    <label class="check-row" style="padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-subtle);">
+                        <input type="checkbox" name="is_active" value="1" {{ old('is_active', $banner->is_active) ? 'checked' : '' }}>
+                        <span style="font-weight: 600; color: var(--text-primary);">Aktifkan Banner Ini</span>
+                    </label>
+                </div>
             </div>
-            <label style="font-weight: bold; margin-bottom: 5px; display: block; font-size: 13px; color: #4b5563;">Ganti Gambar (Kosongkan jika tidak ingin mengubah)</label>
-            <input type="file" name="gambar" accept="image/*" style="display: block; width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px;">
-            @error('gambar')<small style="color: red;">{{ $message }}</small>@enderror
-        </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Urutan Tampilan</label>
-                <input type="number" name="urutan" value="{{ old('urutan', $banner->urutan) }}" min="0" style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('urutan')<small style="color: red;">{{ $message }}</small>@enderror
+            <div class="form-actions">
+                <a href="{{ route('admin.banners.index') }}" class="btn btn-secondary">Batal</a>
+                <button type="submit" class="btn btn-primary">Update Banner</button>
             </div>
-
-            <div style="display: flex; align-items: center; padding-top: 25px;">
-                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;">
-                    <input type="checkbox" name="is_active" value="1" {{ old('is_active', $banner->is_active) ? 'checked' : '' }} style="width: 18px; height: 18px;">
-                    Aktifkan Banner Ini
-                </label>
-            </div>
-        </div>
-
-        <div style="display: flex; gap: 10px;">
-            <button type="submit" style="background: #2563eb; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
-                Update Banner
-            </button>
-            <a href="{{ route('admin.banners.index') }}" style="color: #4b5563; padding: 10px 16px; text-decoration: none; border: 1px solid #d1d5db; border-radius: 6px;">
-                Batal
-            </a>
-        </div>
-    </form>
+        </form>
+    </div>
 </div>
 @endsection

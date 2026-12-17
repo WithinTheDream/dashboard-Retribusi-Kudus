@@ -4,53 +4,63 @@
 @section('page-title', 'Tambah Banner Slideshow')
 
 @section('content')
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); max-width: 700px;">
-    <h3 style="font-size: 18px; font-weight: bold; color: #1f2937; margin-bottom: 20px;">Form Tambah Banner Mobile</h3>
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Tambah Banner Mobile</h1>
+        <p class="page-subtitle">Unggah banner baru untuk ditampilkan pada slideshow beranda aplikasi mobile.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ route('admin.banners.index') }}" class="btn btn-secondary">&larr; Kembali</a>
+    </div>
+</div>
 
-    <form action="{{ route('admin.banners.store') }}" method="POST" enctype="multipart/form-data">
-        @csrf
+<div class="ui-card" style="max-inline-size: 720px;">
+    <div class="ui-card-head">
+        <h2 class="ui-card-title">Form Tambah Banner</h2>
+    </div>
+    <div class="ui-card-body">
+        <form action="{{ route('admin.banners.store') }}" method="POST" enctype="multipart/form-data">
+            @csrf
 
-        <div style="margin-bottom: 15px;">
-            <label style="font-weight: bold; margin-bottom: 5px; display: block;">Judul Banner</label>
-            <input type="text" name="judul" value="{{ old('judul') }}" placeholder="Contoh: Jadwal Pengambilan Sampah Baru" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-            @error('judul')<small style="color: red;">{{ $message }}</small>@enderror
-        </div>
+            <div class="form-grid">
+                <div class="form-group col-span-full">
+                    <label class="form-label" for="judul">Judul Banner <span class="req">*</span></label>
+                    <input type="text" id="judul" name="judul" value="{{ old('judul') }}" placeholder="Contoh: Jadwal Pengambilan Sampah Baru" required class="form-control">
+                    @error('judul')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
 
-        <div style="margin-bottom: 15px;">
-            <label style="font-weight: bold; margin-bottom: 5px; display: block;">Deskripsi / Pesan Singkat (Opsional)</label>
-            <textarea name="deskripsi" rows="3" placeholder="Deskripsi informasi banner..." style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">{{ old('deskripsi') }}</textarea>
-            @error('deskripsi')<small style="color: red;">{{ $message }}</small>@enderror
-        </div>
+                <div class="form-group col-span-full">
+                    <label class="form-label" for="deskripsi">Deskripsi / Pesan Singkat (Opsional)</label>
+                    <textarea id="deskripsi" name="deskripsi" rows="3" placeholder="Deskripsi informasi banner..." class="form-textarea">{{ old('deskripsi') }}</textarea>
+                    @error('deskripsi')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
 
-        <div style="margin-bottom: 15px;">
-            <label style="font-weight: bold; margin-bottom: 5px; display: block;">Gambar Banner (Disarankan Rasio 16:9 atau 2:1, Maks 2MB)</label>
-            <input type="file" name="gambar" accept="image/*" required style="display: block; width: 100%; padding: 8px; border: 1px solid #d1d5db; border-radius: 6px;">
-            @error('gambar')<small style="color: red;">{{ $message }}</small>@enderror
-        </div>
+                <div class="form-group col-span-full">
+                    <label class="form-label" for="gambar">Gambar Banner <span class="req">*</span></label>
+                    <input type="file" id="gambar" name="gambar" accept="image/*" required class="form-control">
+                    <span class="form-hint">Disarankan rasio 16:9 atau 2:1, ukuran maksimal 2MB.</span>
+                    @error('gambar')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Urutan Tampilan</label>
-                <input type="number" name="urutan" value="{{ old('urutan', 0) }}" min="0" style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('urutan')<small style="color: red;">{{ $message }}</small>@enderror
+                <div class="form-group">
+                    <label class="form-label" for="urutan">Urutan Tampilan</label>
+                    <input type="number" id="urutan" name="urutan" value="{{ old('urutan', 0) }}" min="0" class="form-control tabular">
+                    @error('urutan')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group" style="justify-content: flex-end;">
+                    <label class="check-row" style="padding: 10px 12px; border: 1px solid var(--border-subtle); border-radius: var(--radius-sm); background: var(--bg-subtle);">
+                        <input type="checkbox" name="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }}>
+                        <span style="font-weight: 600; color: var(--text-primary);">Aktifkan Banner Ini</span>
+                    </label>
+                </div>
             </div>
 
-            <div style="display: flex; align-items: center; padding-top: 25px;">
-                <label style="display: flex; align-items: center; gap: 8px; cursor: pointer; font-weight: 500;">
-                    <input type="checkbox" name="is_active" value="1" {{ old('is_active', true) ? 'checked' : '' }} style="width: 18px; height: 18px;">
-                    Aktifkan Banner Ini
-                </label>
+            <div class="form-actions">
+                <a href="{{ route('admin.banners.index') }}" class="btn btn-secondary">Batal</a>
+                <button type="submit" class="btn btn-primary">Simpan Banner</button>
             </div>
-        </div>
-
-        <div style="display: flex; gap: 10px;">
-            <button type="submit" style="background: #2563eb; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
-                Simpan Banner
-            </button>
-            <a href="{{ route('admin.banners.index') }}" style="color: #4b5563; padding: 10px 16px; text-decoration: none; border: 1px solid #d1d5db; border-radius: 6px;">
-                Batal
-            </a>
-        </div>
-    </form>
+        </form>
+    </div>
 </div>
 @endsection

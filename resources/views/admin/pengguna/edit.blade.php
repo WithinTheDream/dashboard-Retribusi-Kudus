@@ -4,73 +4,74 @@
 @section('page-title', 'Edit Pengguna')
 
 @section('content')
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-    <h3 style="font-size: 18px; font-weight: bold; color: #1f2937; margin-bottom: 20px;">Form Edit Pengguna</h3>
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Edit Pengguna: {{ $pengguna->nama_lengkap }}</h1>
+        <p class="page-subtitle">Perbarui informasi akun, kata sandi, atau role pengguna.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ route('admin.pengguna.index') }}" class="btn btn-secondary">&larr; Kembali</a>
+    </div>
+</div>
 
-    @if(session('error'))
-        <div style="background: #fee2e2; color: #991b1b; padding: 10px 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px;">
-            {{ session('error') }}
-        </div>
-    @endif
+<div class="ui-card" style="max-inline-size: 780px;">
+    <div class="ui-card-head">
+        <h2 class="ui-card-title">Form Edit Pengguna</h2>
+    </div>
+    <div class="ui-card-body">
+        <form action="{{ route('admin.pengguna.update', $pengguna) }}" method="POST">
+            @csrf
+            @method('PUT')
 
-    <form action="{{ route('admin.pengguna.update', $pengguna) }}" method="POST">
-        @csrf
-        @method('PUT')
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="nama_lengkap">Nama Lengkap <span class="req">*</span></label>
+                    <input type="text" id="nama_lengkap" name="nama_lengkap" value="{{ old('nama_lengkap', $pengguna->nama_lengkap) }}" required class="form-control">
+                    @error('nama_lengkap')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Nama Lengkap</label>
-                <input type="text" name="nama_lengkap" value="{{ old('nama_lengkap', $pengguna->nama_lengkap) }}" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('nama_lengkap')<small style="color: red;">{{ $message }}</small>@enderror
+                <div class="form-group">
+                    <label class="form-label" for="username">Username <span class="req">*</span></label>
+                    <input type="text" id="username" name="username" value="{{ old('username', $pengguna->username) }}" required class="form-control">
+                    @error('username')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="email">Email <span class="req">*</span></label>
+                    <input type="email" id="email" name="email" value="{{ old('email', $pengguna->email) }}" required class="form-control">
+                    @error('email')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="no_hp">No HP <span class="req">*</span></label>
+                    <input type="text" id="no_hp" name="no_hp" value="{{ old('no_hp', $pengguna->no_hp) }}" required class="form-control tabular">
+                    @error('no_hp')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="password">Password Baru (Opsional)</label>
+                    <input type="password" id="password" name="password" minlength="8" placeholder="Kosongkan jika tidak diubah" class="form-control">
+                    @error('password')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="role_id">Role <span class="req">*</span></label>
+                    <select id="role_id" name="role_id" required class="form-select">
+                        @foreach($roles as $role)
+                            <option value="{{ $role->id }}" {{ old('role_id', $pengguna->role_id) == $role->id ? 'selected' : '' }}>
+                                {{ $role->display_name }} ({{ $role->name }})
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('role_id')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
             </div>
 
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Username</label>
-                <input type="text" name="username" value="{{ old('username', $pengguna->username) }}" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('username')<small style="color: red;">{{ $message }}</small>@enderror
+            <div class="form-actions">
+                <a href="{{ route('admin.pengguna.index') }}" class="btn btn-secondary">Batal</a>
+                <button type="submit" class="btn btn-primary">Update Pengguna</button>
             </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Email</label>
-                <input type="email" name="email" value="{{ old('email', $pengguna->email) }}" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('email')<small style="color: red;">{{ $message }}</small>@enderror
-            </div>
-
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">No HP</label>
-                <input type="text" name="no_hp" value="{{ old('no_hp', $pengguna->no_hp) }}" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('no_hp')<small style="color: red;">{{ $message }}</small>@enderror
-            </div>
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Password (Kosongkan jika tidak diubah)</label>
-                <input type="password" name="password" minlength="8" style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('password')<small style="color: red;">{{ $message }}</small>@enderror
-            </div>
-
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Role</label>
-                <select name="role_id" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                    @foreach($roles as $role)
-                        <option value="{{ $role->id }}" {{ old('role_id', $pengguna->role_id) == $role->id ? 'selected' : '' }}>
-                            {{ $role->display_name }} ({{ $role->name }})
-                        </option>
-                    @endforeach
-                </select>
-                @error('role_id')<small style="color: red;">{{ $message }}</small>@enderror
-            </div>
-        </div>
-
-        <button type="submit" style="background: #2563eb; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
-            Update
-        </button>
-        <a href="{{ route('admin.pengguna.index') }}" style="margin-left: 10px; color: #4b5563; text-decoration: none;">
-            Batal
-        </a>
-    </form>
+        </form>
+    </div>
 </div>
 @endsection

@@ -12,105 +12,172 @@
     ];
 @endphp
 
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-    <h3 style="font-size: 18px; font-weight: bold; color: #1f2937; margin-bottom: 20px;">Rekap Tagihan & Pembayaran</h3>
-
-    <form action="{{ route('admin.laporan.index') }}" method="GET" style="display: flex; align-items: flex-end; gap: 15px; margin-bottom: 20px; padding-bottom: 20px; border-bottom: 1px solid #e5e7eb;">
-        <div>
-            <label style="font-weight: bold; margin-bottom: 5px; display: block;">Bulan</label>
-            <select name="bulan" style="display: block; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @for($i = 1; $i <= 12; $i++)
-                    <option value="{{ $i }}" {{ $bulan == $i ? 'selected' : '' }}>
-                        {{ $i }} - {{ $namaBulan[$i] ?? $i }}
-                    </option>
-                @endfor
-            </select>
-        </div>
-
-        <div>
-            <label style="font-weight: bold; margin-bottom: 5px; display: block;">Tahun</label>
-            <input type="number" name="tahun" min="2020" max="2099" value="{{ $tahun }}" style="display: block; width: 120px; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-        </div>
-
-        <button type="submit" style="background: #2563eb; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
-            Tampilkan
-        </button>
-
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Laporan Rekap Tagihan &amp; Pembayaran</h1>
+        <p class="page-subtitle">Periode aktif: <strong>{{ $namaBulan[$bulan] ?? $bulan }} {{ $tahun }}</strong></p>
+    </div>
+    <div class="page-actions">
         @if(auth()->user()->hasPermission('laporan.export'))
-            <a href="{{ route('admin.laporan.index', ['bulan' => $bulan, 'tahun' => $tahun, 'export' => 'csv']) }}" style="background: #059669; color: white; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 14px;">
-                Export CSV
+            <a href="{{ route('admin.laporan.index', ['bulan' => $bulan, 'tahun' => $tahun, 'export' => 'csv']) }}" class="btn btn-primary">
+                <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                    <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/>
+                    <polyline points="7 10 12 15 17 10"/>
+                    <line x1="12" x2="12" y1="15" y2="3"/>
+                </svg>
+                <span>Export CSV</span>
             </a>
         @endif
-    </form>
+    </div>
+</div>
 
-    <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; margin-bottom: 25px;">
-        <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 15px; border-radius: 8px;">
-            <div style="font-size: 13px; color: #1d4ed8; font-weight: bold;">Total Tagihan Aktif</div>
-            <div style="font-size: 22px; font-weight: bold; color: #1e3a8a; margin-top: 5px;">{{ $rekap['total_tagihan'] }}</div>
+<!-- Filter Periode -->
+<form action="{{ route('admin.laporan.index') }}" method="GET" class="filter-bar">
+    <div class="filter-field compact">
+        <label class="form-label" for="bulan">Bulan</label>
+        <select id="bulan" name="bulan" class="form-select">
+            @for($i = 1; $i <= 12; $i++)
+                <option value="{{ $i }}" {{ $bulan == $i ? 'selected' : '' }}>
+                    {{ $i }} - {{ $namaBulan[$i] ?? $i }}
+                </option>
+            @endfor
+        </select>
+    </div>
+
+    <div class="filter-field compact">
+        <label class="form-label" for="tahun">Tahun</label>
+        <input type="number" id="tahun" name="tahun" min="2020" max="2099" value="{{ $tahun }}" class="form-control tabular">
+    </div>
+
+    <div class="filter-actions">
+        <button type="submit" class="btn btn-primary">Tampilkan Periode</button>
+    </div>
+</form>
+
+<!-- Summary Tiles -->
+<div class="stat-strip">
+    <div class="stat-tile">
+        <div class="kpi-icon tone-blue" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z"/>
+                <polyline points="14 2 14 8 20 8"/>
+            </svg>
         </div>
-
-        <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 15px; border-radius: 8px;">
-            <div style="font-size: 13px; color: #1d4ed8; font-weight: bold;">Tagihan Lunas</div>
-            <div style="font-size: 22px; font-weight: bold; color: #1e3a8a; margin-top: 5px;">{{ $rekap['total_tagihan_lunas'] }}</div>
-        </div>
-
-        <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 15px; border-radius: 8px;">
-            <div style="font-size: 13px; color: #1d4ed8; font-weight: bold;">Total Nominal Tagihan</div>
-            <div style="font-size: 22px; font-weight: bold; color: #1e3a8a; margin-top: 5px;">Rp {{ number_format($rekap['total_nominal_tagihan'], 0, ',', '.') }}</div>
-        </div>
-
-        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; padding: 15px; border-radius: 8px;">
-            <div style="font-size: 13px; color: #047857; font-weight: bold;">Pembayaran Masuk</div>
-            <div style="font-size: 22px; font-weight: bold; color: #064e3b; margin-top: 5px;">{{ $rekap['total_pembayaran'] }}</div>
-        </div>
-
-        <div style="background: #ecfdf5; border: 1px solid #a7f3d0; padding: 15px; border-radius: 8px;">
-            <div style="font-size: 13px; color: #047857; font-weight: bold;">Total Nominal Dibayar</div>
-            <div style="font-size: 22px; font-weight: bold; color: #064e3b; margin-top: 5px;">Rp {{ number_format($rekap['total_nominal_bayar'], 0, ',', '.') }}</div>
+        <div class="stat-tile-body">
+            <div class="stat-tile-label">Total Tagihan Aktif</div>
+            <div class="stat-tile-val tabular">{{ number_format($rekap['total_tagihan'], 0, ',', '.') }}</div>
         </div>
     </div>
 
-    <h4 style="font-size: 15px; font-weight: bold; color: #1f2937; margin-bottom: 10px;">
-        Rincian Pembayaran Periode {{ $namaBulan[$bulan] ?? $bulan }} {{ $tahun }}
-    </h4>
+    <div class="stat-tile">
+        <div class="kpi-icon tone-violet" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"/>
+                <polyline points="22 4 12 14.01 9 11.01"/>
+            </svg>
+        </div>
+        <div class="stat-tile-body">
+            <div class="stat-tile-label">Tagihan Lunas</div>
+            <div class="stat-tile-val tabular">{{ number_format($rekap['total_tagihan_lunas'], 0, ',', '.') }}</div>
+        </div>
+    </div>
 
-    <table style="width: 100%; border-collapse: collapse; text-align: left;">
-        <thead>
-            <tr style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
-                <th style="padding: 12px; width: 60px;">No</th>
-                <th style="padding: 12px;">Nomor Pembayaran</th>
-                <th style="padding: 12px;">Nomor Tagihan</th>
-                <th style="padding: 12px;">Wajib Retribusi</th>
-                <th style="padding: 12px;">Nominal (Rp)</th>
-                <th style="padding: 12px;">Metode</th>
-                <th style="padding: 12px;">Waktu Bayar</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($pembayarans as $index => $item)
-                <tr style="border-bottom: 1px solid #e5e7eb;">
-                    <td style="padding: 12px;">{{ $pembayarans->firstItem() + $index }}</td>
-                    <td style="padding: 12px; font-weight: bold;">{{ $item->nomor_pembayaran }}</td>
-                    <td style="padding: 12px;">{{ $item->tagihan->nomor_tagihan ?? '-' }}</td>
-                    <td style="padding: 12px;">{{ $item->tagihan->wajibRetribusi->nama_lengkap ?? '-' }}</td>
-                    <td style="padding: 12px; color: #059669; font-weight: bold;">
-                        Rp {{ number_format($item->nominal_bayar, 0, ',', '.') }}
-                    </td>
-                    <td style="padding: 12px; text-transform: capitalize;">{{ $item->metode_pembayaran }}</td>
-                    <td style="padding: 12px;">{{ $item->waktu_bayar ? \Carbon\Carbon::parse($item->waktu_bayar)->format('d/m/Y H:i') : '-' }}</td>
-                </tr>
-            @empty
+    <div class="stat-tile">
+        <div class="kpi-icon tone-cyan" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <rect width="20" height="14" x="2" y="5" rx="2"/>
+                <line x1="2" x2="22" y1="10" y2="10"/>
+            </svg>
+        </div>
+        <div class="stat-tile-body">
+            <div class="stat-tile-label">Total Nominal Tagihan</div>
+            <div class="stat-tile-val tabular">Rp {{ number_format($rekap['total_nominal_tagihan'], 0, ',', '.') }}</div>
+        </div>
+    </div>
+
+    <div class="stat-tile">
+        <div class="kpi-icon tone-emerald" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M9 12l2 2 4-4"/>
+                <circle cx="12" cy="12" r="10"/>
+            </svg>
+        </div>
+        <div class="stat-tile-body">
+            <div class="stat-tile-label">Pembayaran Masuk</div>
+            <div class="stat-tile-val tabular">{{ number_format($rekap['total_pembayaran'], 0, ',', '.') }}</div>
+        </div>
+    </div>
+
+    <div class="stat-tile">
+        <div class="kpi-icon tone-emerald" aria-hidden="true">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                <line x1="12" x2="12" y1="2" y2="22"/>
+                <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/>
+            </svg>
+        </div>
+        <div class="stat-tile-body">
+            <div class="stat-tile-label">Total Nominal Dibayar</div>
+            <div class="stat-tile-val tabular" style="color: var(--brand-strong);">Rp {{ number_format($rekap['total_nominal_bayar'], 0, ',', '.') }}</div>
+        </div>
+    </div>
+</div>
+
+<!-- Rincian Pembayaran -->
+<div class="ui-card">
+    <div class="ui-card-head">
+        <h2 class="ui-card-title">Rincian Pembayaran Periode {{ $namaBulan[$bulan] ?? $bulan }} {{ $tahun }}</h2>
+    </div>
+    <div class="table-wrap">
+        <table class="ui-table">
+            <thead>
                 <tr>
-                    <td colspan="7" style="padding: 12px; text-align: center; color: #6b7280;">
-                        Belum ada pembayaran pada periode ini.
-                    </td>
+                    <th style="inline-size: 56px;">No</th>
+                    <th>Nomor Pembayaran</th>
+                    <th>Nomor Tagihan</th>
+                    <th>Wajib Retribusi</th>
+                    <th>Nominal</th>
+                    <th>Metode</th>
+                    <th>Waktu Bayar (WIB)</th>
                 </tr>
-            @endforelse
-        </tbody>
-    </table>
-
-    <div style="margin-top: 20px;">
-        {{ $pembayarans->appends(['bulan' => $bulan, 'tahun' => $tahun])->links() }}
+            </thead>
+            <tbody>
+                @forelse($pembayarans as $index => $item)
+                    @php
+                        $metode = strtolower($item->metode_pembayaran ?? 'tunai');
+                        $isDigital = str_contains($metode, 'qris') || str_contains($metode, 'midtrans') || str_contains($metode, 'transfer');
+                    @endphp
+                    <tr>
+                        <td class="tabular" style="color: var(--text-muted);">{{ $pembayarans->firstItem() + $index }}</td>
+                        <td><span class="badge badge-slate tabular">{{ $item->nomor_pembayaran }}</span></td>
+                        <td class="tabular" style="color: var(--text-secondary);">{{ $item->tagihan->nomor_tagihan ?? '-' }}</td>
+                        <td class="cell-primary">{{ $item->tagihan->wajibRetribusi->nama_lengkap ?? '-' }}</td>
+                        <td class="tabular" style="font-weight: 800; color: var(--brand-hover);">
+                            Rp {{ number_format($item->nominal_bayar, 0, ',', '.') }}
+                        </td>
+                        <td>
+                            <span class="badge {{ $isDigital ? 'badge-blue' : 'badge-emerald' }}" style="text-transform: uppercase;">
+                                {{ $item->metode_pembayaran }}
+                            </span>
+                        </td>
+                        <td class="tabular" style="color: var(--text-muted); white-space: nowrap;">
+                            {{ $item->waktu_bayar ? \Carbon\Carbon::parse($item->waktu_bayar)->timezone('Asia/Jakarta')->format('d/m/Y H:i') . ' WIB' : '-' }}
+                        </td>
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="7">
+                            <div class="empty-state">Belum ada pembayaran pada periode ini.</div>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
+
+    @if($pembayarans->hasPages())
+        <div class="pagination-wrap">
+            {{ $pembayarans->appends(['bulan' => $bulan, 'tahun' => $tahun])->links() }}
+        </div>
+    @endif
 </div>
 @endsection

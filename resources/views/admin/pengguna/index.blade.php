@@ -4,91 +4,92 @@
 @section('page-title', 'Kelola Pengguna')
 
 @section('content')
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h3 style="font-size: 18px; font-weight: bold; color: #1f2937;">Daftar Pengguna</h3>
+@php
+    $canUpdate = auth()->user()->hasPermission('users.update');
+    $canDelete = auth()->user()->hasPermission('users.delete');
+    $showActions = $canUpdate || $canDelete;
+@endphp
 
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Daftar Pengguna Sistem</h1>
+        <p class="page-subtitle">Kelola akun operator portal admin, bendahara, pimpinan, petugas, dan warga terdaftar.</p>
+    </div>
+    <div class="page-actions">
         @if(auth()->user()->hasPermission('users.create'))
-            <a href="{{ route('admin.pengguna.create') }}" style="background: #2563eb; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 14px;">
-                + Tambah
-            </a>
+            <a href="{{ route('admin.pengguna.create') }}" class="btn btn-primary">+ Tambah Pengguna</a>
         @endif
     </div>
+</div>
 
-    @if(session('success'))
-        <div style="background: #d1fae5; color: #065f46; padding: 10px 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px;">
-            {{ session('success') }}
-        </div>
-    @endif
-
-    @if(session('error'))
-        <div style="background: #fee2e2; color: #991b1b; padding: 10px 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px;">
-            {{ session('error') }}
-        </div>
-    @endif
-
-    <table style="width: 100%; border-collapse: collapse; text-align: left;">
-        <thead>
-            <tr style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
-                <th style="padding: 12px; width: 60px;">No</th>
-                <th style="padding: 12px;">Nama Lengkap</th>
-                <th style="padding: 12px;">Username</th>
-                <th style="padding: 12px;">Email</th>
-                <th style="padding: 12px;">No HP</th>
-                <th style="padding: 12px;">Role</th>
-                <th style="padding: 12px; width: 160px; text-align: center;">Aksi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @forelse($penggunas as $index => $item)
-                @php
-                    $isProtectedSuperAdmin = $item->isSuperAdmin() && !auth()->user()->isSuperAdmin();
-                @endphp
-                <tr style="border-bottom: 1px solid #e5e7eb;">
-                    <td style="padding: 12px;">{{ $penggunas->firstItem() + $index }}</td>
-                    <td style="padding: 12px; font-weight: bold;">{{ $item->nama_lengkap }}</td>
-                    <td style="padding: 12px;">{{ $item->username }}</td>
-                    <td style="padding: 12px;">{{ $item->email }}</td>
-                    <td style="padding: 12px;">{{ $item->no_hp }}</td>
-                    <td style="padding: 12px;">
-                        <span style="background: #e0e7ff; color: #3730a3; padding: 4px 8px; border-radius: 4px; font-size: 12px;">
-                            {{ $item->roleRelation?->display_name ?? ucfirst($item->role) }}
-                        </span>
-                    </td>
-                    <td style="padding: 12px; text-align: center;">
-                        @if(!$isProtectedSuperAdmin)
-                            @if(auth()->user()->hasPermission('users.update'))
-                                <a href="{{ route('admin.pengguna.edit', $item) }}" style="color: #d97706; text-decoration: none; margin-right: 12px; font-weight: 500;">
-                                    Edit
-                                </a>
-                            @endif
-
-                            @if(auth()->user()->hasPermission('users.delete') && $item->id !== auth()->id())
-                                <form action="{{ route('admin.pengguna.destroy', $item) }}" method="POST" style="display:inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna ini?');">
-                                    @csrf
-                                    @method('DELETE')
-                                    <button type="submit" style="background: none; border: none; color: #dc2626; cursor: pointer; font-weight: 500; font-size: 14px;">
-                                        Hapus
-                                    </button>
-                                </form>
-                            @endif
-                        @else
-                            <span style="color: #9ca3af; font-size: 12px;">Dilindungi</span>
-                        @endif
-                    </td>
-                </tr>
-            @empty
+<div class="ui-card">
+    <div class="table-wrap">
+        <table class="ui-table">
+            <thead>
                 <tr>
-                    <td colspan="7" style="padding: 12px; text-align: center; color: #6b7280;">
-                        Belum ada data pengguna.
-                    </td>
+                    <th style="inline-size: 56px;">No</th>
+                    <th>Nama Lengkap</th>
+                    <th>Username</th>
+                    <th>Email</th>
+                    <th>No HP</th>
+                    <th>Role</th>
+                    @if($showActions)
+                        <th style="inline-size: 170px;">Aksi</th>
+                    @endif
                 </tr>
-            @endforelse
-        </tbody>
-    </table>
-
-    <div style="margin-top: 20px;">
-        {{ $penggunas->links() }}
+            </thead>
+            <tbody>
+                @forelse($penggunas as $index => $item)
+                    @php
+                        $isProtectedSuperAdmin = $item->isSuperAdmin() && !auth()->user()->isSuperAdmin();
+                    @endphp
+                    <tr>
+                        <td class="tabular" style="color: var(--text-muted);">{{ $penggunas->firstItem() + $index }}</td>
+                        <td class="cell-primary">{{ $item->nama_lengkap }}</td>
+                        <td><span class="badge badge-slate">{{ $item->username }}</span></td>
+                        <td style="color: var(--text-secondary);">{{ $item->email }}</td>
+                        <td class="tabular" style="color: var(--text-secondary);">{{ $item->no_hp }}</td>
+                        <td>
+                            <span class="badge badge-violet">
+                                {{ $item->roleRelation?->display_name ?? ucfirst($item->role) }}
+                            </span>
+                        </td>
+                        @if($showActions)
+                            <td>
+                                <div class="table-actions">
+                                    @if(!$isProtectedSuperAdmin)
+                                        @if($canUpdate)
+                                            <a href="{{ route('admin.pengguna.edit', $item) }}" class="btn btn-sm btn-soft-amber">Edit</a>
+                                        @endif
+                                        @if($canDelete && $item->id !== auth()->id())
+                                            <form action="{{ route('admin.pengguna.destroy', $item) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna ini?');">
+                                                @csrf
+                                                @method('DELETE')
+                                                <button type="submit" class="btn btn-sm btn-soft-danger">Hapus</button>
+                                            </form>
+                                        @endif
+                                    @else
+                                        <span class="badge badge-slate">Dilindungi</span>
+                                    @endif
+                                </div>
+                            </td>
+                        @endif
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="{{ $showActions ? 7 : 6 }}">
+                            <div class="empty-state">Belum ada data pengguna.</div>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
     </div>
+
+    @if($penggunas->hasPages())
+        <div class="pagination-wrap">
+            {{ $penggunas->links() }}
+        </div>
+    @endif
 </div>
 @endsection

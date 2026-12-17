@@ -4,66 +4,75 @@
 @section('page-title', 'Edit Pembayaran Retribusi')
 
 @section('content')
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-    <h3 style="font-size: 18px; font-weight: bold; color: #1f2937; margin-bottom: 20px;">Form Edit Pembayaran</h3>
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Edit Pembayaran {{ $pembayaran->nomor_pembayaran }}</h1>
+        <p class="page-subtitle">Perbarui detail pencatatan pembayaran retribusi.</p>
+    </div>
+    <div class="page-actions">
+        <a href="{{ route('admin.pembayaran.index') }}" class="btn btn-secondary">&larr; Kembali</a>
+    </div>
+</div>
 
-    <form action="{{ route('admin.pembayaran.update', $pembayaran) }}" method="POST">
-        @csrf
-        @method('PUT')
+<div class="ui-card" style="max-inline-size: 780px;">
+    <div class="ui-card-head">
+        <h2 class="ui-card-title">Form Edit Pembayaran</h2>
+    </div>
+    <div class="ui-card-body">
+        <form action="{{ route('admin.pembayaran.update', $pembayaran) }}" method="POST">
+            @csrf
+            @method('PUT')
 
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Nomor Pembayaran</label>
-                <input type="text" name="nomor_pembayaran" value="{{ old('nomor_pembayaran', $pembayaran->nomor_pembayaran) }}" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('nomor_pembayaran')<small style="color: red;">{{ $message }}</small>@enderror
+            <div class="form-grid">
+                <div class="form-group">
+                    <label class="form-label" for="nomor_pembayaran">Nomor Pembayaran <span class="req">*</span></label>
+                    <input type="text" id="nomor_pembayaran" name="nomor_pembayaran" value="{{ old('nomor_pembayaran', $pembayaran->nomor_pembayaran) }}" required class="form-control">
+                    @error('nomor_pembayaran')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="nominal_bayar">Nominal Bayar (Rp) <span class="req">*</span></label>
+                    <input type="number" id="nominal_bayar" name="nominal_bayar" value="{{ old('nominal_bayar', (int) $pembayaran->nominal_bayar) }}" required class="form-control tabular">
+                    @error('nominal_bayar')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group col-span-full">
+                    <label class="form-label" for="tagihan_id">Tagihan <span class="req">*</span></label>
+                    <select id="tagihan_id" name="tagihan_id" required class="form-select">
+                        <option value="">-- Pilih Tagihan --</option>
+                        @foreach($tagihans as $tagihan)
+                            <option value="{{ $tagihan->id }}" {{ old('tagihan_id', $pembayaran->tagihan_id) == $tagihan->id ? 'selected' : '' }}>
+                                {{ $tagihan->nomor_tagihan }} - {{ $tagihan->wajibRetribusi->nama_lengkap ?? '-' }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('tagihan_id')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="metode_pembayaran">Metode Pembayaran <span class="req">*</span></label>
+                    <select id="metode_pembayaran" name="metode_pembayaran" required class="form-select">
+                        @foreach(['tunai', 'qris', 'transfer'] as $metode)
+                            <option value="{{ $metode }}" {{ old('metode_pembayaran', $pembayaran->metode_pembayaran) == $metode ? 'selected' : '' }}>
+                                {{ ucfirst($metode) }}
+                            </option>
+                        @endforeach
+                    </select>
+                    @error('metode_pembayaran')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="waktu_bayar">Waktu Bayar <span class="req">*</span></label>
+                    <input type="datetime-local" id="waktu_bayar" name="waktu_bayar" value="{{ old('waktu_bayar', $pembayaran->waktu_bayar ? \Carbon\Carbon::parse($pembayaran->waktu_bayar)->format('Y-m-d\TH:i') : '') }}" required class="form-control tabular">
+                    @error('waktu_bayar')<span class="form-error">{{ $message }}</span>@enderror
+                </div>
             </div>
 
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Nominal Bayar (Rp)</label>
-                <input type="number" name="nominal_bayar" value="{{ old('nominal_bayar', $pembayaran->nominal_bayar) }}" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('nominal_bayar')<small style="color: red;">{{ $message }}</small>@enderror
+            <div class="form-actions">
+                <a href="{{ route('admin.pembayaran.index') }}" class="btn btn-secondary">Batal</a>
+                <button type="submit" class="btn btn-primary">Update Pembayaran</button>
             </div>
-        </div>
-
-        <div style="margin-bottom: 15px;">
-            <label style="font-weight: bold; margin-bottom: 5px; display: block;">Tagihan</label>
-            <select name="tagihan_id" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                <option value="">-- Pilih Tagihan --</option>
-                @foreach($tagihans as $tagihan)
-                    <option value="{{ $tagihan->id }}" {{ old('tagihan_id', $pembayaran->tagihan_id) == $tagihan->id ? 'selected' : '' }}>
-                        {{ $tagihan->nomor_tagihan }} - {{ $tagihan->wajibRetribusi->nama_lengkap ?? '-' }}
-                    </option>
-                @endforeach
-            </select>
-            @error('tagihan_id')<small style="color: red;">{{ $message }}</small>@enderror
-        </div>
-
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Metode Pembayaran</label>
-                <select name="metode_pembayaran" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                    @foreach(['tunai', 'qris', 'transfer'] as $metode)
-                        <option value="{{ $metode }}" {{ old('metode_pembayaran', $pembayaran->metode_pembayaran) == $metode ? 'selected' : '' }}>
-                            {{ ucfirst($metode) }}
-                        </option>
-                    @endforeach
-                </select>
-                @error('metode_pembayaran')<small style="color: red;">{{ $message }}</small>@enderror
-            </div>
-
-            <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">Waktu Bayar</label>
-                <input type="datetime-local" name="waktu_bayar" value="{{ old('waktu_bayar', $pembayaran->waktu_bayar ? \Carbon\Carbon::parse($pembayaran->waktu_bayar)->format('Y-m-d\TH:i') : '') }}" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                @error('waktu_bayar')<small style="color: red;">{{ $message }}</small>@enderror
-            </div>
-        </div>
-
-        <button type="submit" style="background: #2563eb; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
-            Update
-        </button>
-        <a href="{{ route('admin.pembayaran.index') }}" style="margin-left: 10px; color: #4b5563; text-decoration: none;">
-            Batal
-        </a>
-    </form>
+        </form>
+    </div>
 </div>
 @endsection

@@ -1,71 +1,80 @@
 @extends('layouts.admin')
 
-@section('title', 'Manajemen Role & Hak Akses')
+@section('title', 'Manajemen Role & Hak Akses - Retribusi Sampah Kudus')
 @section('page-title', 'Kelola Role & Hak Akses')
 
 @section('content')
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
-        <h3 style="font-size: 18px; font-weight: bold; color: #1f2937;">Daftar Role Sistem</h3>
+@php
+    $canUpdate = auth()->user()->hasPermission('roles.update');
+@endphp
 
-        @if(auth()->user()->hasPermission('roles.update'))
-        <a href="{{ route('admin.roles.create') }}" style="background: #2563eb; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 14px;">
-            + Tambah Role Baru
-        </a>
+<div class="page-head">
+    <div class="page-head-copy">
+        <h1 class="page-title">Daftar Role Sistem</h1>
+        <p class="page-subtitle">Atur peran pengguna dan matriks hak akses (RBAC) setiap modul pada portal administrasi.</p>
+    </div>
+    <div class="page-actions">
+        @if($canUpdate)
+            <a href="{{ route('admin.roles.create') }}" class="btn btn-primary">+ Tambah Role Baru</a>
         @endif
     </div>
+</div>
 
-    @if(session('success'))
-        <div style="background: #d1fae5; color: #065f46; padding: 10px 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px;">
-            {{ session('success') }}
-        </div>
-    @endif
-    @if(session('error'))
-        <div style="background: #fee2e2; color: #991b1b; padding: 10px 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px;">
-            {{ session('error') }}
-        </div>
-    @endif
-
-    <table style="width: 100%; border-collapse: collapse; text-align: left;">
-        <thead>
-            <tr style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
-                <th style="padding: 12px; width: 60px;">No</th>
-                <th style="padding: 12px;">Nama Tampilan</th>
-                <th style="padding: 12px;">Kode Internal</th>
-                <th style="padding: 12px;">Jumlah Pengguna</th>
-                <th style="padding: 12px;">Jumlah Hak Akses</th>
-                <th style="padding: 12px; width: 160px; text-align: center;">Aksi</th>
-            </tr>
-        </thead>
-        <tbody>
-            @foreach($roles as $index => $item)
-                <tr style="border-bottom: 1px solid #e5e7eb;">
-                    <td style="padding: 12px;">{{ $index + 1 }}</td>
-                    <td style="padding: 12px; font-weight: bold;">
-                        {{ $item->display_name }}
-                        @if($item->is_system)
-                        <span style="background: #e5e7eb; color: #4b5563; font-size: 11px; padding: 2px 6px; border-radius: 4px; margin-left: 5px;">Sistem</span>
-                        @endif
-                    </td>
-                    <td style="padding: 12px; color: #6b7280;">{{ $item->name }}</td>
-                    <td style="padding: 12px;">{{ $item->users_count }} User</td>
-                    <td style="padding: 12px;">{{ $item->permissions_count }} Akses</td>
-                    <td style="padding: 12px; text-align: center;">
-                        @if(auth()->user()->hasPermission('roles.update'))
-                        <a href="{{ route('admin.roles.edit', $item->id) }}" style="color: #d97706; text-decoration: none; margin-right: 12px; font-weight: 500;">Edit Akses</a>
-                        
-                        @if(!$item->is_system)
-                        <form action="{{ route('admin.roles.destroy', $item->id) }}" method="POST" style="display:inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus role ini?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" style="background: none; border: none; color: #dc2626; cursor: pointer; font-weight: 500; font-size: 14px;">Hapus</button>
-                        </form>
-                        @endif
-                        @endif
-                    </td>
+<div class="ui-card">
+    <div class="table-wrap">
+        <table class="ui-table">
+            <thead>
+                <tr>
+                    <th style="inline-size: 56px;">No</th>
+                    <th>Nama Tampilan</th>
+                    <th>Kode Internal</th>
+                    <th>Jumlah Pengguna</th>
+                    <th>Jumlah Hak Akses</th>
+                    @if($canUpdate)
+                        <th style="inline-size: 180px;">Aksi</th>
+                    @endif
                 </tr>
-            @endforeach
-        </tbody>
-    </table>
+            </thead>
+            <tbody>
+                @forelse($roles as $index => $item)
+                    <tr>
+                        <td class="tabular" style="color: var(--text-muted);">{{ $index + 1 }}</td>
+                        <td>
+                            <div style="display: flex; align-items: center; gap: 8px; flex-wrap: wrap;">
+                                <span class="cell-primary">{{ $item->display_name }}</span>
+                                @if($item->is_system)
+                                    <span class="badge badge-slate">Sistem</span>
+                                @endif
+                            </div>
+                        </td>
+                        <td><span class="badge badge-blue">{{ $item->name }}</span></td>
+                        <td class="tabular">{{ $item->users_count }} User</td>
+                        <td><span class="badge badge-emerald tabular">{{ $item->permissions_count }} Akses</span></td>
+                        @if($canUpdate)
+                            <td>
+                                <div class="table-actions">
+                                    <a href="{{ route('admin.roles.edit', $item->id) }}" class="btn btn-sm btn-soft-amber">Edit Akses</a>
+
+                                    @if(!$item->is_system)
+                                        <form action="{{ route('admin.roles.destroy', $item->id) }}" method="POST" onsubmit="return confirm('Apakah Anda yakin ingin menghapus role ini?');">
+                                            @csrf
+                                            @method('DELETE')
+                                            <button type="submit" class="btn btn-sm btn-soft-danger">Hapus</button>
+                                        </form>
+                                    @endif
+                                </div>
+                            </td>
+                        @endif
+                    </tr>
+                @empty
+                    <tr>
+                        <td colspan="{{ $canUpdate ? 6 : 5 }}">
+                            <div class="empty-state">Belum ada data role.</div>
+                        </td>
+                    </tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
 </div>
 @endsection
