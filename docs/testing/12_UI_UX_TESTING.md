@@ -356,3 +356,32 @@ Dokumen ini mencakup **12 test case terstruktur** yang memverifikasi seluruh **2
 - [ ] Passed
 - [ ] Failed
 - [ ] Blocked
+
+
+---
+
+### TC-UIX-13 — Regression Test OBS-006: Bebas Horizontal Overflow pada Halaman Laporan & Layout Web Admin
+- **Prioritas:** High
+- **Jenis pengujian:** Visual / Regression
+- **Role:** `qa_superadmin` / `qa_bendahara`
+- **Platform:** Web Admin (Desktop `1280x720`, `1366x768`, `1920x1080` & Mobile `390x844`)
+- **Precondition:** Login ke Web Admin.
+- **Test Data:** Halaman `/admin/laporan`, `/admin/dashboard`, `/admin/pengajuan`, `/admin/tagihan`, `/admin/broadcast`.
+- **Lokasi Menu:** Seluruh halaman Web Admin khususnya **Laporan Keuangan** (`/admin/laporan`).
+
+**Langkah pengujian:**
+1. Buka `/admin/laporan` pada desktop (`1280px` dan `1366px`) dan buka DevTools Console, jalankan `document.documentElement.scrollWidth <= window.innerWidth`.
+2. Pastikan sidebar kiri tampil utuh (tidak terpotong) dan tidak muncul scrollbar horizontal pada `body` / halaman utama.
+3. Perkecil viewport ke mobile (`390px`) → pastikan hanya container `.table-wrap` yang dapat di-scroll horizontal, sedangkan header, filter, dan summary tiles tersusun rapi tanpa melebihi lebar layar.
+
+**Expected Result:**
+- `scrollWidth <= innerWidth` bernilai `true` pada seluruh viewport; sidebar tidak terpotong; horizontal scroll terbatas hanya di dalam `.table-wrap`.
+
+**Backend Verification:** Cek `public/css/admin-ui.css` memuat `box-sizing: inherit`, `overflow-x: clip`, `.app-main { flex: 1 1 0%; }`, dan `.table-wrap { max-inline-size: 100%; overflow-x: auto; }`.
+**Postcondition / Cleanup:** Tidak ada.
+**Actual Result:**
+**Testing Status:**
+- [ ] Not Tested
+- [ ] Passed
+- [ ] Failed
+- [ ] Blocked

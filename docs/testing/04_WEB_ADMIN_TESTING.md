@@ -2838,3 +2838,122 @@ Seluruh menu, tombol, dan route mengikuti implementasi terbaru pada `routes/web.
 - [ ] Passed
 - [ ] Failed
 - [ ] Blocked
+
+---
+
+### TC-WIL-08 — CRUD Desa Lengkap & Proteksi FK Relasi Wilayah
+- **Prioritas:** High
+- **Jenis pengujian:** Positive / Negative
+- **Role:** `qa_admindinas`, `qa_pimpinan`
+- **Platform:** Web Admin
+- **Precondition:** Login sebagai `qa_admindinas`.
+- **Test Data:** Desa uji `Desa QA Sementara` pada Kecamatan `Bae`, lalu percobaan hapus Desa `Dersalam` (yang masih dipakai WR/TPS).
+- **Lokasi Menu:** Sidebar → **Data Master → Wilayah** → klik **Edit** pada Kecamatan `Bae` (`/admin/wilayah/{id}/edit`).
+
+**Langkah pengujian:**
+1. Tambahkan `Desa QA Sementara`, pastikan flash sukses tampil dan nama desa muncul pada tabel.
+2. Coba tambahkan lagi `Desa QA Sementara` pada kecamatan yang sama → verifikasi validasi duplikat menolak.
+3. Ubah nama `Desa QA Sementara` menjadi `Desa QA Revisi` lalu simpan.
+4. Hapus `Desa QA Revisi` → verifikasi berhasil dihapus.
+5. Coba hapus Desa `Dersalam` yang masih memiliki WR/TPS/Penugasan → verifikasi ditolak dengan pesan error FK.
+6. Login sebagai `qa_pimpinan` dan pastikan tidak dapat memodifikasi data desa (`403 Forbidden`).
+
+**Expected Result:**
+- Tambah, edit, dan hapus desa tidak terpakai berjalan normal dan tercatat di Audit Log; desa yang sedang dipakai terlindungi dari penghapusan.
+
+**Backend Verification:** `POST /admin/wilayah/{kecamatan}/desa`, `PUT /admin/desa/{desa}`, `DELETE /admin/desa/{desa}` → `302 Found` / `403`.
+**Postcondition / Cleanup:** `Desa QA Revisi` telah terhapus.
+**Actual Result:**
+**Testing Status:**
+- [ ] Not Tested
+- [ ] Passed
+- [ ] Failed
+- [ ] Blocked
+
+---
+
+### TC-LAP-08 — Export Laporan PDF & Konsistensi Nominal dengan CSV / Web UI
+- **Prioritas:** High
+- **Jenis pengujian:** Positive / Security
+- **Role:** `qa_bendahara`, `qa_auditor`
+- **Platform:** Web Admin
+- **Precondition:** Periode laporan memiliki pembayaran valid, tagihan `dibatalkan`, dan/atau pembayaran `dibatalkan`.
+- **Test Data:** Filter bulan & tahun yang memiliki data transaksi.
+- **Lokasi Menu:** Sidebar → **Laporan & Audit → Laporan Keuangan** (`/admin/laporan`).
+
+**Langkah pengujian:**
+1. Catat angka **Total Tagihan Aktif**, **Tagihan Lunas**, **Total Nominal Tagihan**, dan **Total Nominal Dibayar** di halaman Web Admin.
+2. Klik **Export CSV** dan **Export PDF** untuk periode yang sama.
+3. Bandingkan seluruh transaksi dan total nominal antara Web UI, CSV, dan PDF.
+4. Pastikan tagihan `dibatalkan` dan pembayaran `dibatalkan` tidak terhitung pada ketiganya.
+
+**Expected Result:**
+- File PDF terunduh valid (`application/pdf`), ber-Kop Surat instansi dinamis, dan nominal identik 100% dengan Web UI serta CSV.
+- Role tanpa `laporan.export` mendapat `403 Forbidden`.
+
+**Backend Verification:** `GET /admin/laporan/pdf?bulan={m}&tahun={y}` → `200 OK` (`Content-Type: application/pdf`).
+**Postcondition / Cleanup:** Tidak ada.
+**Actual Result:**
+**Testing Status:**
+- [ ] Not Tested
+- [ ] Passed
+- [ ] Failed
+- [ ] Blocked
+
+---
+
+### TC-SET-01 — Pengaturan Kontak Resmi Help Center & Sinkronisasi Mobile `/app-config`
+- **Prioritas:** Medium
+- **Jenis pengujian:** Positive
+- **Role:** `qa_superadmin`
+- **Platform:** Web Admin + API / Flutter
+- **Precondition:** Login sebagai `qa_superadmin`.
+- **Test Data:** `kontak_wa = 081234567890`, `kontak_email = layanan@kuduskab.go.id`, lalu uji pengosongan field.
+- **Lokasi Menu:** Sidebar → **Sistem → Pengaturan Sistem → Siklus & Kontak Layanan** (`/admin/pengaturan`).
+
+**Langkah pengujian:**
+1. Isi Nama Instansi, Nomor WA (`081234567890`), Email, Alamat, Jam Operasional lalu simpan.
+2. Buka `GET /api/mobile/app-config` dan layar **Pusat Bantuan** di Flutter → verifikasi WA ternormalisasi `6281234567890` dan tampil dinamis.
+3. Kosongkan field `kontak_wa` lalu simpan → verifikasi `/app-config` mengembalikan `kontak_wa: null` dan tombol WhatsApp disembunyikan (tanpa nomor dummy).
+
+**Expected Result:**
+- Perubahan kontak langsung tersinkronisasi ke Flutter & tercatat di `audit_logs`.
+
+**Backend Verification:** `POST /admin/pengaturan` → `302 Found`; `GET /api/mobile/app-config` → `200 OK`.
+**Postcondition / Cleanup:** Kembalikan pengaturan kontak resmi sesuai kebutuhan QA.
+**Actual Result:**
+**Testing Status:**
+- [ ] Not Tested
+- [ ] Passed
+- [ ] Failed
+- [ ] Blocked
+
+---
+
+### TC-BRD-01 — Broadcast FCM Massal: Pratinjau Target, Pengiriman, Audit Log & RBAC
+- **Prioritas:** High
+- **Jenis pengujian:** Positive / Security
+- **Role:** `qa_admindinas`, `qa_pimpinan`, `qa_bendahara`
+- **Platform:** Web Admin
+- **Precondition:** Minimal 1 warga memiliki `device_tokens` aktif dan 1 warga mematikan preferensi notifikasi.
+- **Test Data:** Segmen `Semua Warga`, Judul `Pengumuman QA`, Pesan `Simulasi pengumuman jadwal pengambilan`.
+- **Lokasi Menu:** Sidebar → **Sistem → Pengaturan Sistem → Broadcast FCM** (`/admin/broadcast`).
+
+**Langkah pengujian:**
+1. Login sebagai `qa_admindinas`, buka `/admin/broadcast/create`, klik **Cek Estimasi Penerima**.
+2. Verifikasi angka total pengguna, pengguna berperangkat aktif (`device_tokens`), dan yang difilter oleh `notification_preferences`.
+3. Submit form broadcast → verifikasi riwayat tampil di `/admin/broadcast` dan tercatat di `/admin/audit-logs`.
+4. Login sebagai `qa_pimpinan` → dapat melihat riwayat (`/admin/broadcast` `200`) tetapi ditolak membuat (`/admin/broadcast/create` `403`).
+5. Login sebagai `qa_bendahara` → ditolak mengakses `/admin/broadcast` (`403`).
+
+**Expected Result:**
+- Preview akurat menggunakan `device_tokens` + `notification_preferences`; RBAC least-privilege ditegakkan; apabila kredensial FCM belum diisi di `.env`, status tampil sebagai peringatan informatif tanpa crash atau klaim palsu.
+
+**Backend Verification:** `GET /admin/broadcast/preview`, `POST /admin/broadcast` → `200`/`302`; tabel `broadcast_notifications` & `audit_logs`.
+**Postcondition / Cleanup:** Tidak ada.
+**Actual Result:**
+**Testing Status:**
+- [ ] Not Tested
+- [ ] Passed
+- [ ] Failed
+- [ ] Blocked

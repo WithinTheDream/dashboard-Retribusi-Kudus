@@ -14,6 +14,7 @@ Format: JSON (`Accept: application/json`), Autentikasi: `Authorization: Bearer {
 | `GET` | `/api/mobile/master/kecamatan` | Default | Daftar master kecamatan |
 | `GET` | `/api/mobile/master/desa/{kecamatanId}` | Default | Daftar desa berdasarkan kecamatan |
 | `GET` | `/api/mobile/banners` | Default | Daftar banner slideshow aktif |
+| `GET` | `/api/mobile/app-config` | Default | Konfigurasi Help Center resmi (`nama_instansi`, `kontak_wa` nullable, `kontak_email` nullable, `alamat_kantor`, `jam_operasional`). Tidak pernah mengembalikan nomor/email dummy. |
 | `POST` | `/api/mobile/register` | `5/min/IP` | Registrasi akun warga baru (`nama_lengkap`, `username`, `email`, `password`, `no_hp` wajib). Mengembalikan `201`. |
 | `POST` | `/api/mobile/login` | `10/min/IP+id` | Login mobile khusus role `user` / `petugas`. Mengembalikan `token`, `expires_at`, dan `user`. Role admin ditolak `403`. |
 | `POST` | `/api/midtrans/webhook` | Public | Webhook resmi Midtrans (verifikasi wajib SHA-512 `signature_key`, `403` jika tidak valid). |
@@ -25,6 +26,7 @@ Format: JSON (`Accept: application/json`), Autentikasi: `Authorization: Bearer {
 | Method | Endpoint | Rate Limit | Request / Response |
 |---|---|---|---|
 | `GET` | `/api/mobile/profile` | Default | Profil akun aktif (`id`, `nama_lengkap`, `username`, `email`, `no_hp`, `role`). |
+| `PUT` | `/api/mobile/profile` | `sensitive-api` | Memperbarui profil akun aktif dengan whitelist ketat (`nama_lengkap`, `email`, `no_hp`). Atribut sensitif (`role`, `role_id`, `password`) diabaikan dan perubahan dicatat ke `audit_logs`. |
 | `POST` | `/api/mobile/logout` | Default | Body opsional `{ "fcm_token": "..." }`. Mencabut token Sanctum aktif & token FCM terkait. |
 | `POST` | `/api/mobile/change-password` | `5/min/user` | Body: `{ "current_password", "new_password" (min 8), "new_password_confirmation" }`. Mencabut seluruh token lama dan mengembalikan `data.token` baru. |
 | `POST` | `/api/mobile/fcm-token` | Default | Body: `{ "fcm_token", "device_name"?, "platform"? }`. Mengikat / memindahkan kepemilikan token perangkat ke user aktif. |
@@ -53,6 +55,11 @@ Multipart form-data:
 
 ### `GET /api/mobile/warga/pengajuan/status`
 Daftar riwayat pengajuan milik user beserta `dokumen[].preview_url` dan `histori`.
+
+### `POST /api/mobile/warga/pengajuan/{pengajuan}/perbaiki` (`throttle:sensitive-api`)
+Multipart form-data untuk memperbaiki & mengajukan ulang pengajuan milik user sendiri yang berstatus `perbaikan` atau `ditolak` (`403` jika milik warga lain, `422` jika status `menunggu`/`disetujui`).
+- Dokumen `dokumen[KTP]` bersifat **opsional** (jika tidak dikirim, dokumen KTP privat lama tetap dipertahankan; jika dikirim, file baru disimpan pada private storage dan file lama dihapus setelah commit).
+- **Tanpa NPWP/NIB.** RW dinormalisasi ke 3 digit, status dikembalikan ke `menunggu`, histori dicatat ke `histori_pengajuans` & `audit_logs`.
 
 ### `GET /api/mobile/warga/pengajuan/dokumen/{dokumen}`
 Preview dokumen identitas dari private storage. Hanya pemilik pengajuan yang diizinkan (`403` untuk akun lain).
@@ -101,7 +108,7 @@ Detail zona TPS (wajib aktif dan dalam cakupan `WilayahAccessService::canAccessT
 Query opsional: `?tps_id={id}&lat={float}&long={float}`. Daftar WR aktif pada wilayah penugasan pengambilan lengkap dengan status siklus 4 tingkat (`terlambat`, `belum_pernah`, `menunggu`, `sudah_diambil`), `prioritas` (`1..4`), `urutan_kunjungan`, `nama_tps`/`tps_nama`, `qr_code`, dan `jarak_km` (opsional). Terurut otomatis dari `terlambat (1)` → `belum_pernah (2)` → `menunggu (3)` → `sudah_diambil (4)`.
 
 **Aturan Prioritas Siklus (`SiklusPengambilanService`):**
-1. Jika `system_settings.siklus_pengambilan_satuan === 'menit'` (simulasi/QA): selalu pakai `siklus_pengambilan_nilai` menit global (`sumber: 'global_menit'`).
+1. Jika `system_settings.siklus_pengambilan_satuan === 'menit'` (simulasi/QA): selalu pakai `siklus_pengambilan_nilai` menit global (`sumber: 'global_menit'`). *Catatan keamanan:* mode menit hanya mereset status visual siklus pada rute untuk keperluan observasi QA; proteksi anti-duplikasi harian (`UNIQUE(target_key, tanggal_pengambilan)`) pada tabel `pengambilan_sampahs` tetap dipertahankan demi integritas data produksi.
 2. Mode `hari`: Prioritas 1 `tps.interval_override_hari` (`tps_override`) → Prioritas 2 `system_settings.siklus_pengambilan_nilai` (`global`) → Prioritas 3 fallback `tps.interval_hari` atau default `2` hari (`tps_default`).
 
 ### `POST /api/mobile/petugas/scan-qr` (`throttle:sensitive-api`)

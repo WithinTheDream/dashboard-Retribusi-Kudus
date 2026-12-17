@@ -23,6 +23,10 @@
         {
           "name": "GET Banners Aktif",
           "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{api_base}}/banners" }
+        },
+        {
+          "name": "GET App Config (Dynamic Help Center)",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{api_base}}/app-config" }
         }
       ]
     },
@@ -99,6 +103,39 @@
         {
           "name": "GET Profile (Warga A)",
           "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }], "url": "{{api_base}}/profile" }
+        },
+        {
+          "name": "PUT Update Profile (Whitelist nama_lengkap, email, no_hp)",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nama_lengkap\": \"Warga A Terupdate\",\n  \"email\": \"warga.a@retribusikudus.test\",\n  \"no_hp\": \"081234567891\"\n}" },
+            "url": "{{api_base}}/profile"
+          }
+        },
+        {
+          "name": "POST Perbaiki & Ajukan Ulang Pengajuan (Warga B)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_b_token}}" }],
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                { "key": "jenis_retribusi_id", "value": "1", "type": "text" },
+                { "key": "nik", "value": "3319000000000002", "type": "text" },
+                { "key": "nama_lengkap", "value": "Warga B Revisi", "type": "text" },
+                { "key": "kecamatan_id", "value": "1", "type": "text" },
+                { "key": "desa_id", "value": "1", "type": "text" },
+                { "key": "alamat", "value": "Jl. Perbaikan No. 2", "type": "text" },
+                { "key": "rt", "value": "1", "type": "text" },
+                { "key": "rw", "value": "2", "type": "text" },
+                { "key": "no_hp", "value": "081234567892", "type": "text" },
+                { "key": "latitude", "value": "-6.804825", "type": "text" },
+                { "key": "longitude", "value": "110.840660", "type": "text" }
+              ]
+            },
+            "url": "{{api_base}}/warga/pengajuan/2/perbaiki"
+          }
         },
         {
           "name": "POST Change Password",

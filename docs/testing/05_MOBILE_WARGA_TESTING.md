@@ -1182,3 +1182,87 @@ Untuk pengujian pembayaran **Midtrans Sandbox** secara mendalam lihat **[08_MIDT
 - [ ] Passed
 - [ ] Failed
 - [ ] Blocked
+
+---
+
+### TC-WRG-PROF-08 — Edit Profil Warga & Petugas (`PUT /api/mobile/profile`)
+- **Prioritas:** High
+- **Jenis pengujian:** Positive / Security
+- **Role:** `qa_warga_a` & `qa_petugas_a`
+- **Platform:** Flutter Warga / Petugas
+- **Precondition:** Login sebagai `qa_warga_a` (ulangi juga untuk `qa_petugas_a`).
+- **Test Data:** Nama `Warga A Update`, Email valid, No HP `081234567891`.
+- **Lokasi Menu:** Tab **Profil** → tombol **Edit Profil**.
+
+**Langkah pengujian:**
+1. Tekan **Edit Profil**, ubah Nama Lengkap dan Nomor HP, lalu tekan **SIMPAN PERUBAHAN**.
+2. Tarik untuk refresh (`Pull-to-refresh`) dan tutup-buka aplikasi untuk memastikan data tersimpan permanen di server.
+3. Uji negatif via Postman: kirim `role: "super_admin"` di payload `PUT /api/mobile/profile` → pastikan `role` tetap tidak berubah.
+
+**Expected Result:**
+- Profil langsung terbarui pada UI, tersimpan di tabel `users`, tercatat di `audit_logs`, dan field sensitif (`role`/`role_id`) tidak dapat dimanipulasi.
+
+**Backend Verification:** `PUT /api/mobile/profile` → `200 OK`; cek tabel `users` & `audit_logs`.
+**Postcondition / Cleanup:** Kembalikan nama/email awal jika diperlukan.
+**Actual Result:**
+**Testing Status:**
+- [ ] Not Tested
+- [ ] Passed
+- [ ] Failed
+- [ ] Blocked
+
+---
+
+### TC-WRG-AJU-11 — Perbaiki & Ajukan Ulang Pengajuan (`perbaikan` / `ditolak`)
+- **Prioritas:** Critical
+- **Jenis pengujian:** Positive / Security
+- **Role:** `qa_warga_b`
+- **Platform:** Flutter Warga
+- **Precondition:** Akun memiliki pengajuan berstatus `perbaikan` atau `ditolak` dengan `catatan_admin` terisi.
+- **Test Data:** Perbarui alamat & RT/RW, uji submit tanpa ganti KTP (opsional) dan dengan ganti KTP baru.
+- **Lokasi Menu:** Tab **Profil** → **Status Pengajuan Retribusi** → tombol **Perbaiki & Ajukan Ulang**.
+
+**Langkah pengujian:**
+1. Buka **Status Pengajuan**, pastikan banner catatan admin tampil jelas dan tombol **Perbaiki & Ajukan Ulang** hanya muncul pada status `perbaikan`/`ditolak`.
+2. Tekan **Perbaiki & Ajukan Ulang** → pastikan seluruh field lama ter-prefill (termasuk Kecamatan & Desa tanpa crash) dan **tidak ada** field NPWP/NIB.
+3. Perbaiki data lalu kirim tanpa mengganti KTP (atau dengan KTP baru).
+4. Verifikasi status kembali ke `menunggu` dan histori tercatat pada Web Admin.
+
+**Expected Result:**
+- Pengajuan berhasil diperbarui (`200 OK`), dokumen KTP privat tetap aman, dan percobaan memperbaiki pengajuan milik warga lain ditolak `403`.
+
+**Backend Verification:** `POST /api/mobile/warga/pengajuan/{id}/perbaiki` → `200 OK`; tabel `pengajuan_wajib_retribusis` & `histori_pengajuans`.
+**Postcondition / Cleanup:** Tidak ada.
+**Actual Result:**
+**Testing Status:**
+- [ ] Not Tested
+- [ ] Passed
+- [ ] Failed
+- [ ] Blocked
+
+---
+
+### TC-WRG-PROF-09 — Pusat Bantuan Dinamis via `/api/mobile/app-config` (Bebas Dummy)
+- **Prioritas:** Medium
+- **Jenis pengujian:** Positive / Edge Case
+- **Role:** `qa_warga_a`
+- **Platform:** Flutter Warga
+- **Precondition:** Kontak diatur melalui Web Admin `/admin/pengaturan`.
+- **Test Data:** Kondisi WA terisi vs WA dikosongkan + kondisi offline.
+- **Lokasi Menu:** Tab **Profil** → **Pusat Bantuan & FAQ**.
+
+**Langkah pengujian:**
+1. Buka **Pusat Bantuan & FAQ** saat online → pastikan nama instansi, WA, email, alamat, dan jam operasional sesuai pengaturan Web Admin.
+2. Kosongkan WA di Web Admin lalu pull-to-refresh halaman Pusat Bantuan → pastikan tile WhatsApp disembunyikan (tidak muncul nomor fiktif).
+
+**Expected Result:**
+- Seluruh kontak bersumber dari backend `/api/mobile/app-config` dan tidak pernah menampilkan nomor WhatsApp dummy.
+
+**Backend Verification:** `GET /api/mobile/app-config` → `200 OK`.
+**Postcondition / Cleanup:** Tidak ada.
+**Actual Result:**
+**Testing Status:**
+- [ ] Not Tested
+- [ ] Passed
+- [ ] Failed
+- [ ] Blocked

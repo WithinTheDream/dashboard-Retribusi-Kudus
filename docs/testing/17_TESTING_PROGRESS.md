@@ -1,6 +1,6 @@
 # 17 — Master Checklist Progres Pengujian (`Testing Progress`)
 
-Gunakan dokumen ini untuk melacak progres eksekusi seluruh **245 Test Case** manual secara terpusat.
+Gunakan dokumen ini untuk melacak progres eksekusi seluruh **254 Test Case** manual secara terpusat.
 Tandai `[x]` setelah test case selesai diuji dan catat status akhirnya (`Passed` / `Failed` / `Blocked`).
 
 ---
@@ -9,16 +9,16 @@ Tandai `[x]` setelah test case selesai diuji dan catat status akhirnya (`Passed`
 
 | Modul / Dokumen | Jumlah TC | Critical | High | Medium | Low | Passed | Failed | Blocked |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|
-| [04_WEB_ADMIN_TESTING.md](./04_WEB_ADMIN_TESTING.md) | 92 | 20 | 43 | 26 | 3 | 0 | 0 | 0 |
-| [05_MOBILE_WARGA_TESTING.md](./05_MOBILE_WARGA_TESTING.md) | 40 | 9 | 22 | 9 | 0 | 0 | 0 | 0 |
+| [04_WEB_ADMIN_TESTING.md](./04_WEB_ADMIN_TESTING.md) | 96 | 20 | 46 | 27 | 3 | 0 | 0 | 0 |
+| [05_MOBILE_WARGA_TESTING.md](./05_MOBILE_WARGA_TESTING.md) | 43 | 10 | 23 | 10 | 0 | 0 | 0 | 0 |
 | [06_MOBILE_PETUGAS_TESTING.md](./06_MOBILE_PETUGAS_TESTING.md) | 39 | 18 | 12 | 9 | 0 | 0 | 0 | 0 |
 | [07_OFFLINE_SYNC_TESTING.md](./07_OFFLINE_SYNC_TESTING.md) | 16 | 7 | 7 | 2 | 0 | 0 | 0 | 0 |
 | [08_MIDTRANS_TESTING.md](./08_MIDTRANS_TESTING.md) | 12 | 6 | 4 | 2 | 0 | 0 | 0 | 0 |
-| [09_FCM_TESTING.md](./09_FCM_TESTING.md) | 8 | 2 | 2 | 4 | 0 | 0 | 0 | 0 |
+| [09_FCM_TESTING.md](./09_FCM_TESTING.md) | 9 | 2 | 2 | 5 | 0 | 0 | 0 | 0 |
 | [10_END_TO_END_SCENARIOS.md](./10_END_TO_END_SCENARIOS.md) | 9 | 8 | 1 | 0 | 0 | 0 | 0 | 0 |
 | [11_API_AND_SECURITY_TESTING.md](./11_API_AND_SECURITY_TESTING.md) | 17 | 12 | 5 | 0 | 0 | 0 | 0 | 0 |
-| [12_UI_UX_TESTING.md](./12_UI_UX_TESTING.md) | 12 | 0 | 4 | 8 | 0 | 0 | 0 | 0 |
-| **TOTAL KESELURUHAN** | **245** | **82** | **100** | **60** | **3** | **0** | **0** | **0** |
+| [12_UI_UX_TESTING.md](./12_UI_UX_TESTING.md) | 13 | 0 | 5 | 8 | 0 | 0 | 0 | 0 |
+| **TOTAL KESELURUHAN** | **254** | **83** | **105** | **63** | **3** | **0** | **0** | **0** |
 
 ---
 
@@ -139,6 +139,10 @@ Tandai `[x]` setelah test case selesai diuji dan catat status akhirnya (`Passed`
 - [ ] `TC-LAP-05` — Tambah & Edit Banner Slideshow *(Medium)*
 - [ ] `TC-LAP-06` — Aktivasi/Penonaktifan & Sinkronisasi Banner Flutter *(Medium)*
 - [ ] `TC-LAP-07` — Hapus Banner & Validasi File Non-Gambar *(Medium)*
+- [ ] `TC-WIL-08` — CRUD Desa Lengkap & Proteksi FK Relasi Wilayah *(High)*
+- [ ] `TC-LAP-08` — Export Laporan PDF & Konsistensi Nominal CSV/Web *(High)*
+- [ ] `TC-SET-01` — Pengaturan Kontak Resmi Help Center & `/app-config` *(Medium)*
+- [ ] `TC-BRD-01` — Broadcast FCM Massal: Pratinjau, Pengiriman, Audit Log & RBAC *(High)*
 
 ---
 
@@ -151,6 +155,7 @@ Tandai `[x]` setelah test case selesai diuji dan catat status akhirnya (`Passed`
 - [ ] `TC-WRG-TAG-01` *(High)* | [ ] `TC-WRG-TAG-02` *(Medium)* | [ ] `TC-WRG-TAG-03` *(High)* | [ ] `TC-WRG-TAG-04` *(Critical)* | [ ] `TC-WRG-TAG-05` *(High)*
 - [ ] `TC-WRG-QR-01` *(Critical)* | [ ] `TC-WRG-QR-02` *(High)* | [ ] `TC-WRG-QR-03` *(High)* | [ ] `TC-WRG-QR-04` *(Medium)* | [ ] `TC-WRG-QR-05` *(High)*
 - [ ] `TC-WRG-PROF-01` *(Medium)* | [ ] `TC-WRG-PROF-02` *(High)* | [ ] `TC-WRG-PROF-03` *(Critical)* | [ ] `TC-WRG-PROF-04` *(High)* | [ ] `TC-WRG-PROF-05` *(Medium)* | [ ] `TC-WRG-PROF-06` *(Medium)* | [ ] `TC-WRG-PROF-07` *(High)*
+- [ ] `TC-WRG-PROF-08` *(High — Edit Profil)* | [ ] `TC-WRG-AJU-11` *(Critical — Perbaiki Pengajuan)* | [ ] `TC-WRG-PROF-09` *(Medium — Help Center Dinamis)*
 
 ---
 
@@ -181,7 +186,7 @@ Tandai `[x]` setelah test case selesai diuji dan catat status akhirnya (`Passed`
 
 ## 6. FCM & Notifikasi (`09_FCM_TESTING.md` — 8 TC)
 - [ ] `TC-FCM-01` *(High)* | [ ] `TC-FCM-02` *(Medium)* | [ ] `TC-FCM-03` *(Critical)* | [ ] `TC-FCM-04` *(Critical)*
-- [ ] `TC-FCM-05` *(High)* | [ ] `TC-FCM-06` *(Medium)* | [ ] `TC-FCM-07` *(Medium)* | [ ] `TC-FCM-08` *(Medium)*
+- [ ] `TC-FCM-05` *(High)* | [ ] `TC-FCM-06` *(Medium)* | [ ] `TC-FCM-07` *(Medium)* | [ ] `TC-FCM-08` *(Medium)* | [ ] `TC-FCM-09` *(Medium — Foreground Local Notification)*
 
 ---
 
@@ -202,4 +207,4 @@ Tandai `[x]` setelah test case selesai diuji dan catat status akhirnya (`Passed`
 ## 9. UI/UX & Edge Cases (`12_UI_UX_TESTING.md` — 12 TC)
 - [ ] `TC-UIX-01` *(High)* | [ ] `TC-UIX-02` *(Medium)* | [ ] `TC-UIX-03` *(Medium)* | [ ] `TC-UIX-04` *(Medium)*
 - [ ] `TC-UIX-05` *(High)* | [ ] `TC-UIX-06` *(Medium)* | [ ] `TC-UIX-07` *(High)* | [ ] `TC-UIX-08` *(Medium)*
-- [ ] `TC-UIX-09` *(Medium)* | [ ] `TC-UIX-10` *(Medium)* | [ ] `TC-UIX-11` *(High)* | [ ] `TC-UIX-12` *(Medium)*
+- [ ] `TC-UIX-09` *(Medium)* | [ ] `TC-UIX-10` *(Medium)* | [ ] `TC-UIX-11` *(High)* | [ ] `TC-UIX-12` *(Medium)* | [ ] `TC-UIX-13` *(High — OBS-006 Overflow Regression)*

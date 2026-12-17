@@ -241,3 +241,33 @@ Dokumen ini mencakup pengujian manajemen token perangkat FCM (`device_tokens`), 
 - [ ] Passed
 - [ ] Failed
 - [ ] Blocked
+
+
+---
+
+### TC-FCM-09 — Notifikasi Foreground Local Heads-Up & Anti-Duplikasi (`flutter_local_notifications`)
+- **Prioritas:** Medium
+- **Jenis pengujian:** Positive / Edge Case *(Live Push Memerlukan Credential Firebase)*
+- **Role:** `qa_warga_a`
+- **Platform:** Flutter Mobile (Android)
+- **Precondition:** Aplikasi sedang terbuka di layar depan (*foreground*) pada HP Android dengan izin notifikasi aktif.
+- **Test Data:** Kirim broadcast / trigger notifikasi dari Web Admin ketika aplikasi terbuka.
+- **Lokasi Menu:** Beranda Warga (foreground).
+
+**Langkah pengujian:**
+1. Biarkan aplikasi Flutter terbuka di Beranda.
+2. Kirim 1 notifikasi FCM ke perangkat tersebut.
+3. Amati apakah banner notifikasi sistem (*heads-up* melalui channel `high_importance_channel`) tampil tepat 1 kali (tidak ganda dengan SnackBar atau banner duplikat).
+4. Uji pula membuka aplikasi tanpa konfigurasi Firebase valid → pastikan aplikasi tetap berjalan normal tanpa crash.
+
+**Expected Result:**
+- Notifikasi foreground tampil 1 kali sebagai heads-up notification pada Android (tanpa duplikasi), dan ketiadaan kredensial Firebase tidak membuat aplikasi crash. *(Tandai **Blocked** untuk bagian live push bila kredensial Firebase belum tersedia.)*
+
+**Backend Verification:** Cek `FcmService.markMessageProcessed` & `device_tokens`.
+**Postcondition / Cleanup:** Tidak ada.
+**Actual Result:**
+**Testing Status:**
+- [ ] Not Tested
+- [ ] Passed
+- [ ] Failed
+- [ ] Blocked
