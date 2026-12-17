@@ -8,6 +8,7 @@ use App\Models\User;
 use App\Services\AuditLogService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Validation\Rule;
 
 class AuthController extends Controller
 {
@@ -74,6 +75,55 @@ class AuthController extends Controller
 
         return response()->json([
             'success' => true,
+            'data' => [
+                'id' => $user->id,
+                'nama_lengkap' => $user->nama_lengkap,
+                'username' => $user->username,
+                'email' => $user->email,
+                'no_hp' => $user->no_hp,
+                'role' => $user->canonicalRole(),
+            ],
+        ]);
+    }
+
+    public function updateProfile(Request $request)
+    {
+        $user = $request->user();
+
+        $validated = $request->validate([
+            'nama_lengkap' => ['required', 'string', 'min:2', 'max:255'],
+            'email' => ['required', 'email', 'max:255', Rule::unique('users', 'email')->ignore($user->id)],
+            'no_hp' => ['required', 'string', 'min:10', 'max:20', 'regex:/^[0-9+\-\s]+$/'],
+        ], [
+            'nama_lengkap.required' => 'Nama lengkap wajib diisi.',
+            'email.required' => 'Email wajib diisi.',
+            'email.email' => 'Format email tidak valid.',
+            'email.unique' => 'Email sudah digunakan oleh akun lain.',
+            'no_hp.required' => 'Nomor HP wajib diisi.',
+            'no_hp.min' => 'Nomor HP minimal 10 digit.',
+            'no_hp.regex' => 'Format nomor HP tidak valid.',
+        ]);
+
+        $oldValues = [
+            'nama_lengkap' => $user->nama_lengkap,
+            'email' => $user->email,
+            'no_hp' => $user->no_hp,
+        ];
+
+        // Whitelist ketat: hanya field profil aman (tidak pernah menerima role/role_id/password/username)
+        $newValues = [
+            'nama_lengkap' => trim($validated['nama_lengkap']),
+            'email' => strtolower(trim($validated['email'])),
+            'no_hp' => preg_replace('/\s+/', '', $validated['no_hp']),
+        ];
+
+        $user->forceFill($newValues)->save();
+
+        AuditLogService::record('update_profile', 'auth', $user, $oldValues, $newValues, $user->id);
+
+        return response()->json([
+            'success' => true,
+            'message' => 'Profil berhasil diperbarui.',
             'data' => [
                 'id' => $user->id,
                 'nama_lengkap' => $user->nama_lengkap,

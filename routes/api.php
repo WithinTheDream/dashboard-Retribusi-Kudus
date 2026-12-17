@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Api\AppConfigController;
 use App\Http\Controllers\Api\Auth\RegisterController;
 use App\Http\Controllers\Api\AuthController;
 use App\Http\Controllers\Api\BannerApiController;
@@ -26,14 +27,17 @@ Route::prefix('mobile')->group(function () {
         Route::get('/desa/{kecamatanId}', [MasterDataController::class, 'desa']);
     });
 
-    // Public Auth & Banner routes (dengan rate limiting)
+    // Public Auth, Banner & App Config routes (dengan rate limiting)
     Route::post('/login', [AuthController::class, 'login'])->middleware('throttle:auth-login');
     Route::post('/register', [RegisterController::class, 'register'])->middleware('throttle:auth-register');
     Route::get('/banners', [BannerApiController::class, 'index']);
+    Route::get('/app-config', [AppConfigController::class, 'index']);
 
     // Protected routes (Butuh Sanctum Bearer Token)
     Route::middleware('auth:sanctum')->group(function () {
         Route::get('/profile', [AuthController::class, 'profile']);
+        Route::put('/profile', [AuthController::class, 'updateProfile'])
+            ->middleware('throttle:sensitive-api');
         Route::post('/logout', [AuthController::class, 'logout']);
         Route::post('/change-password', [AuthController::class, 'changePassword'])
             ->middleware('throttle:password-change');
@@ -48,6 +52,8 @@ Route::prefix('mobile')->group(function () {
         Route::prefix('warga')->middleware('role:user')->group(function () {
             Route::get('/dashboard', [WargaDashboardController::class, 'index']);
             Route::post('/pengajuan', [PengajuanController::class, 'store'])
+                ->middleware('throttle:sensitive-api');
+            Route::post('/pengajuan/{pengajuan}/perbaiki', [PengajuanController::class, 'perbaiki'])
                 ->middleware('throttle:sensitive-api');
             Route::get('/pengajuan/status', [PengajuanController::class, 'status']);
             Route::get('/pengajuan/dokumen/{dokumen}', [PengajuanController::class, 'previewDokumen']);
