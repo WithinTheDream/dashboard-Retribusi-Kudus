@@ -25,7 +25,7 @@ class UserSeeder extends Seeder
                 'email' => 'admin@retribusikudus.test',
                 'no_hp' => '081234567890',
                 'password' => Hash::make('password'),
-                'role' => 'admin',
+                'role' => 'super_admin',
                 'role_id' => $superAdmin->id,
             ]
         );

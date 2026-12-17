@@ -11,6 +11,14 @@ class PengajuanWajibRetribusi extends Model
 
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return [
+            'latitude' => 'float',
+            'longitude' => 'float',
+        ];
+    }
+
     public function user()
     {
         return $this->belongsTo(User::class);
@@ -38,7 +46,7 @@ class PengajuanWajibRetribusi extends Model
 
     public function histori()
     {
-        return $this->hasMany(HistoriPengajuan::class, 'pengajuan_id');
+        return $this->hasMany(HistoriPengajuan::class, 'pengajuan_id')->latest();
     }
 
     public function wajibRetribusi()

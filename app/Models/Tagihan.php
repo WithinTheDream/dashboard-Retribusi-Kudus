@@ -11,6 +11,15 @@ class Tagihan extends Model
 
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return [
+            'bulan' => 'integer',
+            'tahun' => 'integer',
+            'nominal' => 'float',
+        ];
+    }
+
     public function wajibRetribusi()
     {
         return $this->belongsTo(WajibRetribusi::class, 'wajib_retribusi_id');
@@ -18,6 +27,18 @@ class Tagihan extends Model
 
     public function pembayaran()
     {
-        return $this->hasOne(Pembayaran::class, 'tagihan_id');
+        return $this->hasOne(Pembayaran::class, 'tagihan_id')
+            ->where('status_pembayaran', 'valid')
+            ->latestOfMany();
+    }
+
+    public function pembayarans()
+    {
+        return $this->hasMany(Pembayaran::class, 'tagihan_id');
+    }
+
+    public function midtransTransactions()
+    {
+        return $this->hasMany(MidtransTransaction::class, 'tagihan_id');
     }
 }

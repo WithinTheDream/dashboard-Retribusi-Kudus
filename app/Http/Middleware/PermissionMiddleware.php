@@ -8,16 +8,29 @@ use Symfony\Component\HttpFoundation\Response;
 
 class PermissionMiddleware
 {
-    public function handle(
-        Request $request,
-        Closure $next,
-        string $permission
-    ): Response {
-        if (!auth()->check()) {
+    public function handle(Request $request, Closure $next, string $permission): Response
+    {
+        $user = $request->user();
+
+        if (! $user) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Tidak terautentikasi.',
+                ], 401);
+            }
+
             return redirect()->route('login');
         }
 
-        if (!auth()->user()->hasPermission($permission)) {
+        if (! $user->hasPermission($permission)) {
+            if ($request->is('api/*') || $request->expectsJson()) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda tidak memiliki izin untuk mengakses fitur ini.',
+                ], 403);
+            }
+
             abort(403, 'Anda tidak memiliki izin untuk mengakses fitur ini.');
         }
 

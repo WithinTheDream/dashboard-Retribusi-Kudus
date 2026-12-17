@@ -8,16 +8,14 @@ use Symfony\Component\HttpFoundation\Response;
 
 class AdminMiddleware
 {
-    public function handle(
-        Request $request,
-        Closure $next
-    ): Response {
-        if (!auth()->check()) {
+    public function handle(Request $request, Closure $next): Response
+    {
+        if (! auth()->check()) {
             return redirect()->route('login');
         }
 
-        if (!auth()->user()->isAdmin()) {
-            abort(403, 'Anda tidak memiliki akses.');
+        if (! auth()->user()->canAccessAdminPanel()) {
+            abort(403, 'Anda tidak memiliki akses ke Dashboard Admin.');
         }
 
         return $next($request);

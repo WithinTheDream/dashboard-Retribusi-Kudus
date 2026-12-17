@@ -1,27 +1,41 @@
 <?php
 
+use App\Http\Controllers\Admin\AuditLogController;
+use App\Http\Controllers\Admin\BannerController;
+use App\Http\Controllers\Admin\DashboardController;
+use App\Http\Controllers\Admin\JenisRetribusiController;
+use App\Http\Controllers\Admin\LaporanController;
+use App\Http\Controllers\Admin\PembayaranController;
+use App\Http\Controllers\Admin\PengajuanController;
+use App\Http\Controllers\Admin\PengambilanController;
+use App\Http\Controllers\Admin\PenggunaController;
+use App\Http\Controllers\Admin\PetugasController;
+use App\Http\Controllers\Admin\RoleController;
+use App\Http\Controllers\Admin\SetoranController;
+use App\Http\Controllers\Admin\TagihanController;
+use App\Http\Controllers\Admin\TarifController;
+use App\Http\Controllers\Admin\TpsController;
+use App\Http\Controllers\Admin\WajibRetribusiController;
+use App\Http\Controllers\Admin\WilayahController;
 use App\Http\Controllers\AuthController;
 use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\Admin\DashboardController;
-use App\Http\Controllers\Admin\WilayahController;
-use App\Models\JenisRetribusi; // pastikan tetap aman
-use App\Http\Controllers\Admin\JenisRetribusiController;
-use App\Http\Controllers\Admin\TarifController;
-use App\Http\Controllers\Admin\WajibRetribusiController;
-use App\Http\Controllers\Admin\PengajuanController;
-use App\Http\Controllers\Admin\TagihanController;
-use App\Http\Controllers\Admin\PembayaranController;
-use App\Http\Controllers\Admin\LaporanController;
-use App\Http\Controllers\Admin\PenggunaController;
 
-Route::get('/login', [AuthController::class, 'showLogin'])
-    ->name('login');
+// Root redirect aman
+Route::get('/', function () {
+    if (auth()->check() && auth()->user()->canAccessAdminPanel()) {
+        return redirect()->route('admin.dashboard');
+    }
 
-Route::get('/captcha-image', [AuthController::class, 'generateCaptcha'])
-    ->name('captcha.image');
+    return redirect()->route('login');
+});
 
-Route::post('/login', [AuthController::class, 'login'])
-    ->name('login.process');
+Route::middleware('guest')->group(function () {
+    Route::get('/login', [AuthController::class, 'showLogin'])->name('login');
+    Route::get('/captcha-image', [AuthController::class, 'generateCaptcha'])->name('captcha.image');
+    Route::post('/login', [AuthController::class, 'login'])
+        ->middleware('throttle:auth-login')
+        ->name('login.process');
+});
 
 Route::post('/logout', [AuthController::class, 'logout'])
     ->middleware('auth')
@@ -33,89 +47,57 @@ Route::middleware(['auth', 'admin'])
     ->group(function () {
 
         // 1. Utama: Dashboard
-        Route::get('/dashboard', [
-            DashboardController::class,
-            'index'
-        ])->name('dashboard');
+        Route::get('/dashboard', [DashboardController::class, 'index'])
+            ->middleware('permission:dashboard.view')
+            ->name('dashboard');
 
-        // 2. Data Master: Wilayah & Jenis Retribusi
-        Route::resource(
-            'wilayah', WilayahController::class
-        );
+        // 2. Data Master: Wilayah, Jenis Retribusi, Tarif, TPS
+        Route::resource('wilayah', WilayahController::class)->except(['show']);
+        Route::resource('jenis-retribusi', JenisRetribusiController::class)->except(['show']);
+        Route::resource('tarif', TarifController::class)->except(['show']);
+        Route::resource('tps', TpsController::class)->except(['show']);
 
-        Route::resource(
-            'jenis-retribusi',
-            JenisRetribusiController::class
-        );
+        // 3. Data Operasional: Wajib Retribusi & AJAX Desa
+        Route::resource('wajib-retribusi', WajibRetribusiController::class);
+        Route::get('api/desa-by-kecamatan/{kecamatan}', [WajibRetribusiController::class, 'getDesaByKecamatan'])
+            ->name('api.desa-by-kecamatan');
 
-        Route::resource(
-            'tarif',
-            TarifController::class
-        );
-
-        // 3. Data Operasional: Wajib Retribusi
-        Route::resource(
-            'wajib-retribusi',
-            WajibRetribusiController::class
-        );
-
-        Route::get(
-            'api/desa-by-kecamatan/{kecamatan}',
-            [WajibRetribusiController::class, 'getDesaByKecamatan']
-        )->name('api.desa-by-kecamatan');
-
-        // 4. Data Operasional: Pengajuan
-        Route::resource(
-            'pengajuan',
-            PengajuanController::class
-        )->except(['show']);
+        // 4. Data Operasional: Pengajuan & Private Dokumen Preview
+        Route::get('pengajuan/dokumen/{dokumen}', [PengajuanController::class, 'previewDokumen'])
+            ->middleware('permission:pengajuan.view')
+            ->name('pengajuan.dokumen');
+        Route::resource('pengajuan', PengajuanController::class)->except(['show']);
 
         // 5. Data Operasional: Tagihan
-        Route::post('tagihan/generate', [TagihanController::class, 'generate'])->name('tagihan.generate');
-        Route::resource(
-            'tagihan',
-            TagihanController::class
-        )->except(['show']);
+        Route::post('tagihan/generate', [TagihanController::class, 'generate'])
+            ->middleware('permission:tagihan.create')
+            ->name('tagihan.generate');
+        Route::resource('tagihan', TagihanController::class)->except(['show']);
 
         // 6. Data Operasional: Pembayaran & Setoran
-        Route::resource(
-            'pembayaran',
-            PembayaranController::class
-        )->except(['show']);
+        Route::resource('pembayaran', PembayaranController::class)->except(['show']);
 
-        Route::post('setoran/{setoran}/verify', [\App\Http\Controllers\Admin\SetoranController::class, 'verify'])->name('setoran.verify');
-        Route::resource(
-            'setoran',
-            \App\Http\Controllers\Admin\SetoranController::class
-        )->only(['index', 'show']);
+        Route::post('setoran/{setoran}/verify', [SetoranController::class, 'verify'])
+            ->middleware('permission:setoran.update')
+            ->name('setoran.verify');
+        Route::resource('setoran', SetoranController::class)->only(['index', 'show']);
 
-        // Kelola Petugas Lapangan & Penugasan Wilayah
-        Route::resource(
-            'petugas',
-            \App\Http\Controllers\Admin\PetugasController::class
-        )->except(['show']);
+        // 7. Operasional Lapangan: Petugas & Monitoring Pengambilan Sampah
+        Route::resource('petugas', PetugasController::class)->except(['show']);
+        Route::get('pengambilan', [PengambilanController::class, 'index'])
+            ->middleware('permission:pengambilan.view')
+            ->name('pengambilan.index');
 
-        // 7. Laporan: Rekap Tagihan & Pembayaran
-        Route::get(
-            'laporan',
-            [LaporanController::class, 'index']
-        )->name('laporan.index');
+        // 8. Laporan & Audit Log
+        Route::get('laporan', [LaporanController::class, 'index'])
+            ->middleware('permission:laporan.view')
+            ->name('laporan.index');
+        Route::get('audit-logs', [AuditLogController::class, 'index'])
+            ->middleware('permission:audit.view')
+            ->name('audit-logs.index');
 
-        // 8. Sistem: Pengguna & Role
-        Route::resource(
-            'pengguna',
-            PenggunaController::class
-        )->except(['show']);
-
-        Route::resource(
-            'roles',
-            \App\Http\Controllers\Admin\RoleController::class
-        )->except(['show']);
-
-        // 9. Master Konten: Banner Slideshow
-        Route::resource(
-            'banners',
-            \App\Http\Controllers\Admin\BannerController::class
-        )->except(['show']);
-
-});
+        // 9. Sistem: Pengguna, Role & Banner
+        Route::resource('pengguna', PenggunaController::class)->except(['show']);
+        Route::resource('roles', RoleController::class)->except(['show']);
+        Route::resource('banners', BannerController::class)->except(['show']);
+    });

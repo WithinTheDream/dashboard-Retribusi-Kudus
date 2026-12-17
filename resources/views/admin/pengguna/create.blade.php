@@ -41,20 +41,21 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
             <div>
                 <label style="font-weight: bold; margin-bottom: 5px; display: block;">Password</label>
-                <input type="password" name="password" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
+                <input type="password" name="password" required minlength="8" style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
                 @error('password')<small style="color: red;">{{ $message }}</small>@enderror
             </div>
 
             <div>
                 <label style="font-weight: bold; margin-bottom: 5px; display: block;">Role</label>
-                <select name="role" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                    @foreach(['admin', 'petugas', 'bendahara', 'user'] as $role)
-                        <option value="{{ $role }}" {{ old('role', 'user') == $role ? 'selected' : '' }}>
-                            {{ ucfirst($role) }}
+                <select name="role_id" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
+                    <option value="">-- Pilih Role --</option>
+                    @foreach($roles as $role)
+                        <option value="{{ $role->id }}" {{ old('role_id') == $role->id ? 'selected' : '' }}>
+                            {{ $role->display_name }} ({{ $role->name }})
                         </option>
                     @endforeach
                 </select>
-                @error('role')<small style="color: red;">{{ $message }}</small>@enderror
+                @error('role_id')<small style="color: red;">{{ $message }}</small>@enderror
             </div>
         </div>
 

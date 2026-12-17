@@ -19,6 +19,8 @@ class Role extends Model
         'is_system' => 'boolean',
     ];
 
+    protected ?array $cachedPermissionNames = null;
+
     public function users(): HasMany
     {
         return $this->hasMany(User::class);
@@ -34,8 +36,25 @@ class Role extends Model
 
     public function hasPermission(string $permission): bool
     {
-        return $this->permissions()
-            ->where('name', $permission)
-            ->exists();
+        if ($this->cachedPermissionNames === null) {
+            if ($this->relationLoaded('permissions')) {
+                $this->cachedPermissionNames = $this->permissions
+                    ->pluck('name')
+                    ->flip()
+                    ->all();
+            } else {
+                $this->cachedPermissionNames = $this->permissions()
+                    ->pluck('name')
+                    ->flip()
+                    ->all();
+            }
+        }
+
+        return isset($this->cachedPermissionNames[$permission]);
+    }
+
+    public function clearPermissionCache(): void
+    {
+        $this->cachedPermissionNames = null;
     }
 }

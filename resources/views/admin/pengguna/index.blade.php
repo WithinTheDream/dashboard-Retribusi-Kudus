@@ -8,9 +8,11 @@
     <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px;">
         <h3 style="font-size: 18px; font-weight: bold; color: #1f2937;">Daftar Pengguna</h3>
 
-        <a href="{{ route('admin.pengguna.create') }}" style="background: #2563eb; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 14px;">
-            + Tambah
-        </a>
+        @if(auth()->user()->hasPermission('users.create'))
+            <a href="{{ route('admin.pengguna.create') }}" style="background: #2563eb; color: white; padding: 8px 16px; border-radius: 6px; text-decoration: none; font-size: 14px;">
+                + Tambah
+            </a>
+        @endif
     </div>
 
     @if(session('success'))
@@ -39,29 +41,40 @@
         </thead>
         <tbody>
             @forelse($penggunas as $index => $item)
+                @php
+                    $isProtectedSuperAdmin = $item->isSuperAdmin() && !auth()->user()->isSuperAdmin();
+                @endphp
                 <tr style="border-bottom: 1px solid #e5e7eb;">
-                    <td style="padding: 12px;">{{ $index + 1 }}</td>
+                    <td style="padding: 12px;">{{ $penggunas->firstItem() + $index }}</td>
                     <td style="padding: 12px; font-weight: bold;">{{ $item->nama_lengkap }}</td>
                     <td style="padding: 12px;">{{ $item->username }}</td>
                     <td style="padding: 12px;">{{ $item->email }}</td>
                     <td style="padding: 12px;">{{ $item->no_hp }}</td>
                     <td style="padding: 12px;">
-                        <span style="background: #e0e7ff; color: #3730a3; padding: 4px 8px; border-radius: 4px; font-size: 12px; text-transform: capitalize;">
-                            {{ $item->role }}
+                        <span style="background: #e0e7ff; color: #3730a3; padding: 4px 8px; border-radius: 4px; font-size: 12px;">
+                            {{ $item->roleRelation?->display_name ?? ucfirst($item->role) }}
                         </span>
                     </td>
                     <td style="padding: 12px; text-align: center;">
-                        <a href="{{ route('admin.pengguna.edit', $item) }}" style="color: #d97706; text-decoration: none; margin-right: 12px; font-weight: 500;">
-                            Edit
-                        </a>
+                        @if(!$isProtectedSuperAdmin)
+                            @if(auth()->user()->hasPermission('users.update'))
+                                <a href="{{ route('admin.pengguna.edit', $item) }}" style="color: #d97706; text-decoration: none; margin-right: 12px; font-weight: 500;">
+                                    Edit
+                                </a>
+                            @endif
 
-                        <form action="{{ route('admin.pengguna.destroy', $item) }}" method="POST" style="display:inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna ini?');">
-                            @csrf
-                            @method('DELETE')
-                            <button type="submit" style="background: none; border: none; color: #dc2626; cursor: pointer; font-weight: 500; font-size: 14px;">
-                                Hapus
-                            </button>
-                        </form>
+                            @if(auth()->user()->hasPermission('users.delete') && $item->id !== auth()->id())
+                                <form action="{{ route('admin.pengguna.destroy', $item) }}" method="POST" style="display:inline;" onsubmit="return confirm('Apakah Anda yakin ingin menghapus pengguna ini?');">
+                                    @csrf
+                                    @method('DELETE')
+                                    <button type="submit" style="background: none; border: none; color: #dc2626; cursor: pointer; font-weight: 500; font-size: 14px;">
+                                        Hapus
+                                    </button>
+                                </form>
+                            @endif
+                        @else
+                            <span style="color: #9ca3af; font-size: 12px;">Dilindungi</span>
+                        @endif
                     </td>
                 </tr>
             @empty

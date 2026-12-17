@@ -3,165 +3,202 @@
 namespace App\Http\Controllers\Api;
 
 use App\Http\Controllers\Controller;
-use App\Models\PengajuanWajibRetribusi;
 use App\Models\DokumenPengajuan;
+use App\Models\HistoriPengajuan;
+use App\Models\PengajuanWajibRetribusi;
+use App\Services\WilayahAccessService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class PengajuanController extends Controller
 {
-    // 1. Menampilkan daftar pengajuan (untuk Admin atau riwayat Warga)
-    public function index(Request $request)
-    {
-        $query = PengajuanWajibRetribusi::with(['jenisRetribusi', 'kecamatan', 'desa', 'dokumen']);
-
-        $userId = $request->user()?->id ?? $request->user_id;
-        if ($userId) {
-            $query->where('user_id', $userId);
-        }
-
-        $data = $query->latest()->get();
-
-        return response()->json([
-            'success' => true,
-            'message' => 'List data pengajuan retribusi',
-            'data' => $data
-        ], 200);
-    }
-
-    // 2. Status pengajuan warga (endpoint khusus warga)
     public function status(Request $request)
     {
-        $userId = $request->user()?->id ?? $request->user_id;
+        $user = $request->user();
 
-        if (!$userId) {
-            return response()->json([
-                'success' => false,
-                'message' => 'User tidak terautentikasi'
-            ], 401);
-        }
-
-        $data = PengajuanWajibRetribusi::with(['jenisRetribusi', 'kecamatan', 'desa', 'dokumen'])
-            ->where('user_id', $userId)
+        $data = PengajuanWajibRetribusi::with(['jenisRetribusi', 'kecamatan', 'desa', 'dokumen', 'histori'])
+            ->where('user_id', $user->id)
             ->latest()
-            ->get();
+            ->get()
+            ->map(function (PengajuanWajibRetribusi $pengajuan) {
+                $arr = $pengajuan->toArray();
+                $arr['dokumen'] = $pengajuan->dokumen->map(fn (DokumenPengajuan $doc) => [
+                    'id' => $doc->id,
+                    'jenis_dokumen' => $doc->jenis_dokumen,
+                    'preview_url' => url("/api/mobile/warga/pengajuan/dokumen/{$doc->id}"),
+                ])->values();
+
+                return $arr;
+            });
 
         return response()->json([
             'success' => true,
-            'data' => $data
+            'data' => $data,
         ], 200);
     }
 
-    // 3. Menyimpan pengajuan baru dari warga
     public function store(Request $request)
     {
-        $userId = $request->user()?->id ?? $request->user_id;
+        $user = $request->user();
 
-        if (!$userId) {
-            return response()->json([
-                'success' => false,
-                'message' => 'User tidak terautentikasi'
-            ], 401);
-        }
-
-        if ($request->filled('koordinat') && (!$request->filled('lat') || !$request->filled('lokasi_long'))) {
-            $parts = preg_split('/[,\s]+/', trim($request->input('koordinat')));
+        // Terima latitude/longitude standar, atau fallback kompatibel dari koordinat / lat+lokasi_long
+        if ($request->filled('koordinat') && (! $request->filled('latitude') || ! $request->filled('longitude'))) {
+            $parts = preg_split('/[,\s]+/', trim((string) $request->input('koordinat')));
             if (count($parts) >= 2) {
                 $request->merge([
-                    'lat' => $parts[0],
-                    'lokasi_long' => $parts[1],
+                    'latitude' => $parts[0],
+                    'longitude' => $parts[1],
                 ]);
             }
         }
 
+        if (! $request->filled('latitude') && $request->filled('lat')) {
+            $request->merge(['latitude' => $request->input('lat')]);
+        }
+        if (! $request->filled('longitude') && $request->filled('lokasi_long')) {
+            $request->merge(['longitude' => $request->input('lokasi_long')]);
+        }
+
         $validator = Validator::make($request->all(), [
-            'jenis_retribusi_id' => 'required|exists:jenis_retribusis,id',
-            'nik' => 'required|string|size:16',
-            'nama_lengkap' => 'required|string|max:255',
-            'kecamatan_id' => 'required|exists:kecamatans,id',
-            'desa_id' => 'required|exists:desas,id',
-            'alamat' => 'required|string',
-            'rt' => 'required|string|max:3',
-            'rw' => 'required|string|max:3',
-            'no_hp' => 'required|string',
-            'lat' => 'required|numeric',
-            'lokasi_long' => 'required|numeric',
+            'jenis_retribusi_id' => ['required', 'exists:jenis_retribusis,id'],
+            'nik' => ['required', 'digits:16'],
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'nama_usaha' => ['nullable', 'string', 'max:255'],
+            'kecamatan_id' => ['required', 'exists:kecamatans,id'],
+            'desa_id' => [
+                'required',
+                Rule::exists('desas', 'id')->where('kec_id', $request->input('kecamatan_id')),
+            ],
+            'alamat' => ['required', 'string', 'max:1000'],
+            'rt' => ['required', 'string', 'max:3', 'regex:/^[0-9]+$/'],
+            'rw' => ['required', 'string', 'max:3', 'regex:/^[0-9]+$/'],
+            'no_hp' => ['required', 'string', 'min:10', 'max:20', 'regex:/^[0-9+\-\s]+$/'],
+            'latitude' => ['required', 'numeric', 'between:-90,90'],
+            'longitude' => ['required', 'numeric', 'between:-180,180'],
+            'dokumen' => ['required', 'array', 'min:1'],
+            'dokumen.*' => ['required', 'file', 'mimes:jpg,jpeg,png,pdf', 'max:5120'],
+        ], [
+            'nik.digits' => 'NIK harus terdiri dari 16 digit angka.',
+            'desa_id.exists' => 'Desa yang dipilih tidak sesuai dengan Kecamatan.',
+            'rt.regex' => 'RT hanya boleh berisi angka.',
+            'rw.regex' => 'RW hanya boleh berisi angka.',
+            'dokumen.required' => 'Dokumen KTP wajib diunggah.',
+            'dokumen.*.mimes' => 'Dokumen harus berformat JPG, JPEG, PNG, atau PDF.',
+            'dokumen.*.max' => 'Ukuran dokumen maksimal 5 MB.',
         ]);
 
         if ($validator->fails()) {
             return response()->json([
                 'success' => false,
-                'message' => 'Validasi gagal',
-                'errors' => $validator->errors()
+                'message' => 'Validasi gagal.',
+                'errors' => $validator->errors(),
             ], 422);
         }
 
-        // Cek apakah masih ada pengajuan aktif
-        $existing = PengajuanWajibRetribusi::where('user_id', $userId)
-            ->whereIn('status_pengajuan', ['menunggu', 'perbaikan', 'survey'])
-            ->first();
+        $validated = $validator->validated();
 
-        if ($existing) {
-            return response()->json([
-                'success' => false,
-                'message' => 'Anda masih memiliki pengajuan aktif yang sedang diproses.'
-            ], 400);
-        }
-
-        DB::beginTransaction();
         try {
-            $tanggal = date('Ymd');
-            $count = PengajuanWajibRetribusi::whereDate('created_at', today())->count() + 1;
-            $nomorPengajuan = 'REG-' . $tanggal . '-' . str_pad($count, 4, '0', STR_PAD_LEFT);
+            $result = DB::transaction(function () use ($request, $user, $validated) {
+                $existing = PengajuanWajibRetribusi::where('user_id', $user->id)
+                    ->whereIn('status_pengajuan', ['menunggu', 'perbaikan', 'survey'])
+                    ->lockForUpdate()
+                    ->first();
 
-            $pengajuan = PengajuanWajibRetribusi::create([
-                'nomor_pengajuan' => $nomorPengajuan,
-                'user_id' => $userId,
-                'jenis_retribusi_id' => $request->jenis_retribusi_id,
-                'nik' => $request->nik,
-                'nama_lengkap' => $request->nama_lengkap,
-                'nama_usaha' => $request->nama_usaha,
-                'kecamatan_id' => $request->kecamatan_id,
-                'desa_id' => $request->desa_id,
-                'alamat' => $request->alamat,
-                'rt' => $request->rt,
-                'rw' => $request->rw,
-                'lokasi_long' => $request->lokasi_long,
-                'lat' => $request->lat,
-                'no_hp' => $request->no_hp,
-                'status_pengajuan' => 'menunggu',
-            ]);
+                if ($existing) {
+                    return ['conflict' => true];
+                }
 
-            // Handle Upload Dokumen jika ada (KTP, NIB, dll)
-            if ($request->hasFile('dokumen')) {
-                foreach ($request->file('dokumen') as $jenis => $file) {
-                    $path = $file->store('public/dokumen_pengajuan');
-                    $url = str_replace('public/', 'storage/', $path);
+                $nomorPengajuan = 'REG-'.date('Ymd').'-'.strtoupper(Str::random(6));
+
+                $pengajuan = PengajuanWajibRetribusi::create([
+                    'nomor_pengajuan' => $nomorPengajuan,
+                    'user_id' => $user->id,
+                    'jenis_retribusi_id' => $validated['jenis_retribusi_id'],
+                    'nik' => $validated['nik'],
+                    'nama_lengkap' => trim($validated['nama_lengkap']),
+                    'nama_usaha' => ! empty($validated['nama_usaha']) ? trim($validated['nama_usaha']) : null,
+                    'kecamatan_id' => $validated['kecamatan_id'],
+                    'desa_id' => $validated['desa_id'],
+                    'alamat' => trim($validated['alamat']),
+                    'rt' => WilayahAccessService::normalizeRw($validated['rt']),
+                    'rw' => WilayahAccessService::normalizeRw($validated['rw']),
+                    'latitude' => (float) $validated['latitude'],
+                    'longitude' => (float) $validated['longitude'],
+                    'no_hp' => preg_replace('/\s+/', '', $validated['no_hp']),
+                    'status_pengajuan' => 'menunggu',
+                ]);
+
+                // Simpan dokumen identitas ke private storage ('local' disk)
+                foreach ($request->file('dokumen', []) as $jenis => $file) {
+                    $cleanJenis = strtoupper(preg_replace('/[^A-Za-z0-9_\-]/', '', (string) $jenis) ?: 'KTP');
+                    $extension = strtolower($file->getClientOriginalExtension() ?: 'jpg');
+                    $filename = 'doc_'.$pengajuan->id.'_'.Str::uuid().'.'.$extension;
+                    $storedPath = $file->storeAs('private_dokumen_pengajuan', $filename, 'local');
 
                     DokumenPengajuan::create([
                         'pengajuan_id' => $pengajuan->id,
-                        'jenis_dokumen' => $jenis, // Misal: KTP / NIB
-                        'file_path' => $url,
+                        'jenis_dokumen' => substr($cleanJenis, 0, 50),
+                        'file_path' => $storedPath,
                     ]);
                 }
-            }
 
-            DB::commit();
+                HistoriPengajuan::create([
+                    'pengajuan_id' => $pengajuan->id,
+                    'status' => 'menunggu',
+                    'catatan' => 'Pengajuan diajukan oleh warga melalui aplikasi mobile.',
+                    'user_id' => $user->id,
+                ]);
+
+                return ['pengajuan' => $pengajuan->load(['dokumen', 'jenisRetribusi', 'kecamatan', 'desa'])];
+            });
+
+            if (! empty($result['conflict'])) {
+                return response()->json([
+                    'success' => false,
+                    'message' => 'Anda masih memiliki pengajuan aktif yang sedang diproses.',
+                ], 400);
+            }
 
             return response()->json([
                 'success' => true,
                 'message' => 'Pengajuan berhasil dikirim dan sedang menunggu verifikasi admin.',
-                'data' => $pengajuan->load('dokumen')
+                'data' => $result['pengajuan'],
             ], 201);
+        } catch (\Throwable $e) {
+            $payload = [
+                'success' => false,
+                'message' => 'Terjadi kesalahan saat memproses pengajuan.',
+            ];
+            if (config('app.debug')) {
+                $payload['error'] = $e->getMessage();
+            }
 
-        } catch (\Exception $e) {
-            DB::rollBack();
+            return response()->json($payload, 500);
+        }
+    }
+
+    public function previewDokumen(Request $request, DokumenPengajuan $dokumen)
+    {
+        $dokumen->load('pengajuan');
+
+        if (! $dokumen->pengajuan || (int) $dokumen->pengajuan->user_id !== (int) $request->user()->id) {
             return response()->json([
                 'success' => false,
-                'message' => 'Terjadi kesalahan pada server',
-                'error' => $e->getMessage()
-            ], 500);
+                'message' => 'Anda tidak memiliki izin untuk mengakses dokumen ini.',
+            ], 403);
         }
+
+        if (! Storage::disk('local')->exists($dokumen->file_path)) {
+            return response()->json([
+                'success' => false,
+                'message' => 'File dokumen tidak ditemukan.',
+            ], 404);
+        }
+
+        return Storage::disk('local')->response($dokumen->file_path);
     }
 }

@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <title>Lembar QR Code Testing — Retribusi Sampah Kudus</title>
+  <style>
+    body { font-family: Arial, sans-serif; background: #f8fafc; color: #0f172a; margin: 24px; }
+    h1 { font-size: 20px; margin-bottom: 4px; }
+    p.sub { color: #475569; font-size: 13px; margin-top: 0; margin-bottom: 20px; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 18px; }
+    .card { background: #fff; border: 1px solid #cbd5e1; border-radius: 12px; padding: 18px; text-align: center; break-inside: avoid; }
+    .badge { display: inline-block; padding: 3px 10px; border-radius: 999px; font-size: 11px; font-weight: bold; margin-bottom: 8px; }
+    .valid { background: #dcfce7; color: #166534; }
+    .cross { background: #fef3c7; color: #92400e; }
+    .invalid { background: #fee2e2; color: #991b1b; }
+    .code { font-family: monospace; font-size: 14px; font-weight: bold; margin: 10px 0 4px; color: #0f172a; }
+    .desc { font-size: 12px; color: #475569; margin: 0; }
+    canvas, img { margin: 10px auto; display: block; border: 1px solid #e2e8f0; border-radius: 8px; padding: 8px; background: #fff; }
+    @media print { body { background: #fff; } .no-print { display: none; } }
+  </style>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+</head>
+<body>
+  <h1>Lembar QR Code Testing — Retribusi Sampah Kabupaten Kudus</h1>
+  <p class="sub">Buka file ini di browser komputer/HP lain atau cetak (<button class="no-print" onclick="window.print()">Cetak Halaman</button>) untuk menguji fitur Scan QR pada aplikasi Petugas setelah menjalankan <code>php artisan db:seed --class=ManualTestingSeeder</code>.</p>
+
+  <div class="grid">
+    <div class="card">
+      <span class="badge valid">VALID — WARGA BAE</span>
+      <div id="qr-warga-a"></div>
+      <div class="code">WRQR-TEST-WARGA-A01</div>
+      <p class="desc">Warga A (Desa Dersalam, Kec. Bae).<br>Expected untuk Petugas A &amp; C: <b>200 OK (target: warga)</b>.<br>Expected untuk Petugas B (Dawe): <b>403 Forbidden</b>.</p>
+    </div>
+
+    <div class="card">
+      <span class="badge valid">VALID — TPS BAE</span>
+      <div id="qr-tps-bae"></div>
+      <div class="code">TPSQR-TEST-BAE-001</div>
+      <p class="desc">TPS 3R Dersalam Bae.<br>Expected untuk Petugas A &amp; C: <b>200 OK (target: tps)</b>.<br>Expected untuk Petugas B (Dawe): <b>403 Forbidden</b>.</p>
+    </div>
+
+    <div class="card">
+      <span class="badge cross">LINTAS WILAYAH — TPS DAWE</span>
+      <div id="qr-tps-dawe"></div>
+      <div class="code">TPSQR-TEST-DAWE-01</div>
+      <p class="desc">TPS Colo Dawe.<br>Expected untuk Petugas A (Bae): <b>403 Forbidden</b>.<br>Expected untuk Petugas B (Penagihan Only): <b>403 Forbidden</b>.</p>
+    </div>
+
+    <div class="card">
+      <span class="badge invalid">INVALID — TIDAK TERDAFTAR</span>
+      <div id="qr-invalid"></div>
+      <div class="code">INVALID-QR-TEST-999</div>
+      <p class="desc">QR fiktif tidak ada di database.<br>Expected untuk semua petugas: <b>404 Not Found</b>.</p>
+    </div>
+  </div>
+
+  <script>
+    const codes = [
+      ['qr-warga-a', 'WRQR-TEST-WARGA-A01'],
+      ['qr-tps-bae', 'TPSQR-TEST-BAE-001'],
+      ['qr-tps-dawe', 'TPSQR-TEST-DAWE-01'],
+      ['qr-invalid', 'INVALID-QR-TEST-999']
+    ];
+    codes.forEach(([id, text]) => {
+      if (typeof QRCode !== 'undefined') {
+        new QRCode(document.getElementById(id), { text, width: 180, height: 180 });
+      } else {
+        document.getElementById(id).innerHTML = '<p style="font-size:12px;color:#dc2626">Offline: generate QR dari string <b>' + text + '</b> menggunakan QR generator lokal/online.</p>';
+      }
+    });
+  </script>
+</body>
+</html>

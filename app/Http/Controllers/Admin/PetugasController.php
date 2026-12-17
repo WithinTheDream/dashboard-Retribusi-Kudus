@@ -3,12 +3,15 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
-use App\Models\User;
-use App\Models\Role;
-use App\Models\Kecamatan;
 use App\Models\Desa;
+use App\Models\Kecamatan;
 use App\Models\PenugasanWilayah;
+use App\Models\Role;
+use App\Models\User;
+use App\Services\AuditLogService;
+use App\Services\WilayahAccessService;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
@@ -16,12 +19,14 @@ class PetugasController extends Controller
 {
     public function index()
     {
-        abort_if(!auth()->user()->hasPermission('petugas.view'), 403);
+        abort_if(! auth()->user()->hasPermission('petugas.view'), 403);
 
-        $petugasList = User::where('role', 'petugas')
-            ->orWhereHas('roleRelation', function ($query) {
-                $query->where('name', 'petugas');
-            })
+        $petugasList = User::where(function ($query) {
+            $query->where('role', 'petugas')
+                ->orWhereHas('roleRelation', function ($sub) {
+                    $sub->where('name', 'petugas');
+                });
+        })
             ->with(['penugasanWilayahs.kecamatan', 'penugasanWilayahs.desa'])
             ->latest()
             ->paginate(10);
@@ -31,7 +36,7 @@ class PetugasController extends Controller
 
     public function create()
     {
-        abort_if(!auth()->user()->hasPermission('petugas.create'), 403);
+        abort_if(! auth()->user()->hasPermission('petugas.create'), 403);
 
         $kecamatans = Kecamatan::orderBy('kecamatan', 'asc')->get();
 
@@ -40,38 +45,62 @@ class PetugasController extends Controller
 
     public function store(Request $request)
     {
-        abort_if(!auth()->user()->hasPermission('petugas.create'), 403);
+        abort_if(! auth()->user()->hasPermission('petugas.create'), 403);
 
         $validated = $request->validate([
             'nama_lengkap' => ['required', 'string', 'max:255'],
-            'username'     => ['required', 'string', 'max:255', 'unique:users,username'],
-            'email'        => ['required', 'email', 'max:255', 'unique:users,email'],
-            'no_hp'        => ['required', 'string', 'max:20'],
-            'password'     => ['required', 'string', 'min:6'],
+            'username' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:users,username'],
+            'email' => ['required', 'email', 'max:255', 'unique:users,email'],
+            'no_hp' => ['required', 'string', 'max:20'],
+            'password' => ['required', 'string', 'min:6'],
             'kecamatan_id' => ['required', 'exists:kecamatans,id'],
-            'desa_id'      => ['nullable', 'exists:desas,id'],
-            'rw'           => ['nullable', 'string', 'max:3'],
+            'desa_id' => [
+                'nullable',
+                Rule::exists('desas', 'id')->where('kec_id', $request->input('kecamatan_id')),
+            ],
+            'rw' => ['nullable', 'string', 'max:3', 'regex:/^[0-9]+$/'],
+            'tipe_penugasan' => ['nullable', 'in:penagihan,pengambilan,keduanya'],
+        ], [
+            'desa_id.exists' => 'Desa yang dipilih tidak sesuai dengan Kecamatan.',
+            'rw.regex' => 'RW hanya boleh berisi angka.',
         ]);
 
-        $rolePetugas = Role::where('name', 'petugas')->first();
+        if (! empty($validated['rw']) && empty($validated['desa_id'])) {
+            return back()
+                ->withErrors(['rw' => 'Pilih Desa terlebih dahulu jika ingin menentukan RW spesifik.'])
+                ->withInput();
+        }
 
-        // 1. Buat user Petugas
-        $user = User::create([
-            'nama_lengkap' => $validated['nama_lengkap'],
-            'username'     => $validated['username'],
-            'email'        => $validated['email'],
-            'no_hp'        => $validated['no_hp'],
-            'password'     => Hash::make($validated['password']),
-            'role'         => 'petugas',
-            'role_id'      => $rolePetugas?->id,
-        ]);
+        $user = DB::transaction(function () use ($validated) {
+            $rolePetugas = Role::where('name', 'petugas')->first();
 
-        // 2. Buat Penugasan Wilayah
-        PenugasanWilayah::create([
-            'user_id'      => $user->id,
+            $user = User::create([
+                'nama_lengkap' => $validated['nama_lengkap'],
+                'username' => $validated['username'],
+                'email' => strtolower($validated['email']),
+                'no_hp' => $validated['no_hp'],
+                'password' => Hash::make($validated['password']),
+                'role' => 'petugas',
+                'role_id' => $rolePetugas?->id,
+            ]);
+
+            PenugasanWilayah::create([
+                'user_id' => $user->id,
+                'kecamatan_id' => $validated['kecamatan_id'],
+                'desa_id' => ! empty($validated['desa_id']) ? $validated['desa_id'] : null,
+                'rw' => WilayahAccessService::normalizeRw($validated['rw'] ?? null),
+                'tipe_penugasan' => $validated['tipe_penugasan'] ?? WilayahAccessService::TIPE_KEDUANYA,
+            ]);
+
+            return $user;
+        });
+
+        AuditLogService::record('create', 'petugas', $user, null, [
+            'username' => $user->username,
             'kecamatan_id' => $validated['kecamatan_id'],
-            'desa_id'      => !empty($validated['desa_id']) ? $validated['desa_id'] : null,
-            'rw'           => !empty($validated['rw']) ? str_pad($validated['rw'], 3, '0', STR_PAD_LEFT) : null,
+            'desa_id' => $validated['desa_id'] ?? null,
+            'rw' => WilayahAccessService::normalizeRw($validated['rw'] ?? null),
+            'tipe_penugasan' => $validated['tipe_penugasan'] ?? WilayahAccessService::TIPE_KEDUANYA,
         ]);
 
         return redirect()
@@ -81,65 +110,88 @@ class PetugasController extends Controller
 
     public function edit(User $petuga)
     {
-        abort_if(!auth()->user()->hasPermission('petugas.update'), 403);
+        abort_if(! auth()->user()->hasPermission('petugas.update'), 403);
+        abort_unless($petuga->isPetugas(), 404, 'Akun tersebut bukan Petugas Lapangan.');
 
         $petugas = $petuga;
         $petugas->load(['penugasanWilayahs.kecamatan', 'penugasanWilayahs.desa']);
 
         $penugasan = $petugas->penugasanWilayahs->first();
         $kecamatans = Kecamatan::orderBy('kecamatan', 'asc')->get();
-        $desas = $penugasan ? Desa::where('kec_id', $penugasan->kecamatan_id)->get() : collect();
+        $selectedKecId = old('kecamatan_id', $penugasan?->kecamatan_id);
+        $desas = $selectedKecId ? Desa::where('kec_id', $selectedKecId)->orderBy('desa')->get() : collect();
 
         return view('admin.petugas.edit', compact('petugas', 'penugasan', 'kecamatans', 'desas'));
     }
 
     public function update(Request $request, User $petuga)
     {
-        abort_if(!auth()->user()->hasPermission('petugas.update'), 403);
+        abort_if(! auth()->user()->hasPermission('petugas.update'), 403);
+        abort_unless($petuga->isPetugas(), 404, 'Akun tersebut bukan Petugas Lapangan.');
 
         $petugas = $petuga;
 
         $validated = $request->validate([
             'nama_lengkap' => ['required', 'string', 'max:255'],
-            'username'     => [
-                'required', 'string', 'max:255',
+            'username' => [
+                'required', 'string', 'max:255', 'alpha_dash',
                 Rule::unique('users', 'username')->ignore($petugas->id),
             ],
-            'email'        => [
+            'email' => [
                 'required', 'email', 'max:255',
                 Rule::unique('users', 'email')->ignore($petugas->id),
             ],
-            'no_hp'        => ['required', 'string', 'max:20'],
-            'password'     => ['nullable', 'string', 'min:6'],
+            'no_hp' => ['required', 'string', 'max:20'],
+            'password' => ['nullable', 'string', 'min:6'],
             'kecamatan_id' => ['required', 'exists:kecamatans,id'],
-            'desa_id'      => ['nullable', 'exists:desas,id'],
-            'rw'           => ['nullable', 'string', 'max:3'],
+            'desa_id' => [
+                'nullable',
+                Rule::exists('desas', 'id')->where('kec_id', $request->input('kecamatan_id')),
+            ],
+            'rw' => ['nullable', 'string', 'max:3', 'regex:/^[0-9]+$/'],
+            'tipe_penugasan' => ['nullable', 'in:penagihan,pengambilan,keduanya'],
+        ], [
+            'desa_id.exists' => 'Desa yang dipilih tidak sesuai dengan Kecamatan.',
+            'rw.regex' => 'RW hanya boleh berisi angka.',
         ]);
 
-        $userData = [
-            'nama_lengkap' => $validated['nama_lengkap'],
-            'username'     => $validated['username'],
-            'email'        => $validated['email'],
-            'no_hp'        => $validated['no_hp'],
-        ];
-
-        if (!empty($validated['password'])) {
-            $userData['password'] = Hash::make($validated['password']);
+        if (! empty($validated['rw']) && empty($validated['desa_id'])) {
+            return back()
+                ->withErrors(['rw' => 'Pilih Desa terlebih dahulu jika ingin menentukan RW spesifik.'])
+                ->withInput();
         }
 
-        $petugas->update($userData);
+        DB::transaction(function () use ($petugas, $validated) {
+            $userData = [
+                'nama_lengkap' => $validated['nama_lengkap'],
+                'username' => $validated['username'],
+                'email' => strtolower($validated['email']),
+                'no_hp' => $validated['no_hp'],
+            ];
 
-        // Update atau buat penugasan wilayah
-        $penugasanData = [
+            if (! empty($validated['password'])) {
+                $userData['password'] = Hash::make($validated['password']);
+            }
+
+            $petugas->update($userData);
+
+            PenugasanWilayah::updateOrCreate(
+                ['user_id' => $petugas->id],
+                [
+                    'kecamatan_id' => $validated['kecamatan_id'],
+                    'desa_id' => ! empty($validated['desa_id']) ? $validated['desa_id'] : null,
+                    'rw' => WilayahAccessService::normalizeRw($validated['rw'] ?? null),
+                    'tipe_penugasan' => $validated['tipe_penugasan'] ?? WilayahAccessService::TIPE_KEDUANYA,
+                ]
+            );
+        });
+
+        AuditLogService::record('update', 'petugas', $petugas, null, [
             'kecamatan_id' => $validated['kecamatan_id'],
-            'desa_id'      => !empty($validated['desa_id']) ? $validated['desa_id'] : null,
-            'rw'           => !empty($validated['rw']) ? str_pad($validated['rw'], 3, '0', STR_PAD_LEFT) : null,
-        ];
-
-        PenugasanWilayah::updateOrCreate(
-            ['user_id' => $petugas->id],
-            $penugasanData
-        );
+            'desa_id' => $validated['desa_id'] ?? null,
+            'rw' => WilayahAccessService::normalizeRw($validated['rw'] ?? null),
+            'tipe_penugasan' => $validated['tipe_penugasan'] ?? WilayahAccessService::TIPE_KEDUANYA,
+        ]);
 
         return redirect()
             ->route('admin.petugas.index')
@@ -148,7 +200,8 @@ class PetugasController extends Controller
 
     public function destroy(User $petuga)
     {
-        abort_if(!auth()->user()->hasPermission('petugas.delete'), 403);
+        abort_if(! auth()->user()->hasPermission('petugas.delete'), 403);
+        abort_unless($petuga->isPetugas(), 404, 'Akun tersebut bukan Petugas Lapangan.');
 
         $petugas = $petuga;
 
@@ -156,10 +209,17 @@ class PetugasController extends Controller
             return back()->with('error', 'Anda tidak dapat menghapus akun Anda sendiri.');
         }
 
-        // Hapus penugasan wilayah terkait
-        PenugasanWilayah::where('user_id', $petugas->id)->delete();
+        if ($petugas->pembayarans()->exists() || $petugas->setorans()->exists()) {
+            return back()->with('error', 'Petugas tidak dapat dihapus karena masih memiliki riwayat pembayaran atau setoran.');
+        }
 
-        $petugas->delete();
+        DB::transaction(function () use ($petugas) {
+            PenugasanWilayah::where('user_id', $petugas->id)->delete();
+            $petugas->tokens()->delete();
+            $petugas->delete();
+        });
+
+        AuditLogService::record('delete', 'petugas', $petugas, ['username' => $petugas->username], null);
 
         return redirect()
             ->route('admin.petugas.index')

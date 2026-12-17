@@ -51,7 +51,7 @@
         <tbody>
             @forelse($tagihans as $index => $item)
                 <tr style="border-bottom: 1px solid #e5e7eb;">
-                    <td style="padding: 12px;">{{ $index + 1 }}</td>
+                    <td style="padding: 12px;">{{ $tagihans->firstItem() + $index }}</td>
                     <td style="padding: 12px; font-weight: bold;">{{ $item->nomor_tagihan }}</td>
                     <td style="padding: 12px;">{{ $item->wajibRetribusi->nama_lengkap ?? '-' }}</td>
                     <td style="padding: 12px;">{{ $item->bulan }}/{{ $item->tahun }}</td>

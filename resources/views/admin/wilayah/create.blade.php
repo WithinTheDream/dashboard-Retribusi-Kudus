@@ -20,14 +20,14 @@
 
             <input
                 type="text"
-                name="nama"
-                value="{{ old('nama') }}"
+                name="kecamatan"
+                value="{{ old('kecamatan') }}"
                 required
                 placeholder="Contoh: Kudus, Bae, Jati..."
                 style="display:block; width:100%; padding:10px; border: 1px solid #d1d5db; border-radius: 6px;"
             >
 
-            @error('nama')
+            @error('kecamatan')
                 <small style="color:red;">
                     {{ $message }}
                 </small>

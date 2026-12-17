@@ -3,52 +3,64 @@
 namespace App\Http\Controllers\Api\Auth;
 
 use App\Http\Controllers\Controller;
-use Illuminate\Http\Request;
+use App\Models\Role;
 use App\Models\User;
-use App\Models\WajibRetribusi;
-use Illuminate\Support\Facades\Hash;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Hash;
 
 class RegisterController extends Controller
 {
     public function register(Request $request)
     {
-        $request->validate([
-            'nama_lengkap' => 'required|string|max:255',
-            'username' => 'required|string|max:255|unique:users',
-            'email' => 'required|string|email|max:255|unique:users',
-            'password' => 'required|string|min:6',
-            'no_hp' => 'required|string',
+        $validated = $request->validate([
+            'nama_lengkap' => ['required', 'string', 'max:255'],
+            'username' => ['required', 'string', 'max:255', 'alpha_dash', 'unique:users,username'],
+            'email' => ['required', 'string', 'email', 'max:255', 'unique:users,email'],
+            'password' => ['required', 'string', 'min:6'],
+            'no_hp' => ['required', 'string', 'min:10', 'max:20', 'regex:/^[0-9+\-\s]+$/'],
+        ], [
+            'no_hp.required' => 'Nomor HP / WhatsApp wajib diisi.',
+            'no_hp.regex' => 'Format nomor HP tidak valid.',
         ]);
 
         try {
-            DB::beginTransaction();
+            $user = DB::transaction(function () use ($validated) {
+                $userRole = Role::where('name', 'user')->first();
 
-            // 1. Buat User baru (Role: user)
-            $user = User::create([
-                'nama_lengkap' => $request->nama_lengkap,
-                'username' => $request->username,
-                'email' => $request->email,
-                'password' => Hash::make($request->password),
-                'no_hp' => $request->no_hp,
-                'role' => 'user', // default role
-            ]);
-
-            DB::commit();
+                return User::create([
+                    'nama_lengkap' => trim($validated['nama_lengkap']),
+                    'username' => trim($validated['username']),
+                    'email' => strtolower(trim($validated['email'])),
+                    'password' => Hash::make($validated['password']),
+                    'no_hp' => preg_replace('/\s+/', '', $validated['no_hp']),
+                    'role' => 'user',
+                    'role_id' => $userRole?->id,
+                ]);
+            });
 
             return response()->json([
                 'success' => true,
                 'message' => 'Registrasi berhasil! Silakan login untuk mengajukan retribusi.',
-                'data' => $user
-            ]);
-
-        } catch (\Exception $e) {
-            DB::rollBack();
-            return response()->json([
+                'data' => [
+                    'id' => $user->id,
+                    'nama_lengkap' => $user->nama_lengkap,
+                    'username' => $user->username,
+                    'email' => $user->email,
+                    'no_hp' => $user->no_hp,
+                    'role' => $user->canonicalRole(),
+                ],
+            ], 201);
+        } catch (\Throwable $e) {
+            $payload = [
                 'success' => false,
                 'message' => 'Registrasi gagal.',
-                'error' => $e->getMessage()
-            ], 500);
+            ];
+            if (config('app.debug')) {
+                $payload['error'] = $e->getMessage();
+            }
+
+            return response()->json($payload, 500);
         }
     }
 }

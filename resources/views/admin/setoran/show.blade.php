@@ -126,7 +126,7 @@
                             Rp {{ number_format($pembayaran->nominal_bayar ?? 0, 0, ',', '.') }}
                         </td>
                         <td style="padding: 10px; color: #4b5563;">
-                            {{ $pembayaran->waktu_bayar ? \Carbon\Carbon::parse($pembayaran->waktu_bayar)->format('d/m/Y H:i') : '-' }}
+                            {{ $pembayaran?->waktu_bayar ? \Carbon\Carbon::parse($pembayaran->waktu_bayar)->format('d/m/Y H:i') : '-' }}
                         </td>
                     </tr>
                 @empty

@@ -7,6 +7,12 @@
 <div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
     <h3 style="font-size: 18px; font-weight: bold; color: #1f2937; margin-bottom: 20px;">Form Edit Pengguna</h3>
 
+    @if(session('error'))
+        <div style="background: #fee2e2; color: #991b1b; padding: 10px 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px;">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <form action="{{ route('admin.pengguna.update', $pengguna) }}" method="POST">
         @csrf
         @method('PUT')
@@ -42,20 +48,20 @@
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
             <div>
                 <label style="font-weight: bold; margin-bottom: 5px; display: block;">Password (Kosongkan jika tidak diubah)</label>
-                <input type="password" name="password" style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
+                <input type="password" name="password" minlength="8" style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
                 @error('password')<small style="color: red;">{{ $message }}</small>@enderror
             </div>
 
             <div>
                 <label style="font-weight: bold; margin-bottom: 5px; display: block;">Role</label>
-                <select name="role" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-                    @foreach(['admin', 'petugas', 'bendahara', 'user'] as $role)
-                        <option value="{{ $role }}" {{ old('role', $pengguna->role) == $role ? 'selected' : '' }}>
-                            {{ ucfirst($role) }}
+                <select name="role_id" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
+                    @foreach($roles as $role)
+                        <option value="{{ $role->id }}" {{ old('role_id', $pengguna->role_id) == $role->id ? 'selected' : '' }}>
+                            {{ $role->display_name }} ({{ $role->name }})
                         </option>
                     @endforeach
                 </select>
-                @error('role')<small style="color: red;">{{ $message }}</small>@enderror
+                @error('role_id')<small style="color: red;">{{ $message }}</small>@enderror
             </div>
         </div>
 

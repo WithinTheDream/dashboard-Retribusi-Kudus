@@ -91,15 +91,25 @@
             </div>
         </div>
 
-        <div style="margin-bottom: 25px;">
-            <label style="font-weight: 600; font-size: 13px; margin-bottom: 5px; display: block;">
-                RW Spesifik (Opsional)
-            </label>
-            <input type="text" name="rw" value="{{ old('rw') }}" maxlength="3" placeholder="Contoh: 001 (Kosongkan jika bertugas untuk 1 desa penuh)" style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;">
-            <small style="color: #6b7280; font-size: 12px; margin-top: 4px; display: block;">
-                Jika dikosongkan, petugas bertanggung jawab menagih seluruh RW di desa/kecamatan tersebut.
-            </small>
-            @error('rw')<small style="color: #ef4444; font-size: 12px;">{{ $message }}</small>@enderror
+        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 25px;">
+            <div>
+                <label style="font-weight: 600; font-size: 13px; margin-bottom: 5px; display: block;">
+                    RW Spesifik (Opsional)
+                </label>
+                <input type="text" name="rw" value="{{ old('rw') }}" maxlength="3" placeholder="Contoh: 001 (Kosongkan jika bertugas untuk 1 desa penuh)" style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px;">
+                @error('rw')<small style="color: #ef4444; font-size: 12px;">{{ $message }}</small>@enderror
+            </div>
+            <div>
+                <label style="font-weight: 600; font-size: 13px; margin-bottom: 5px; display: block;">
+                    Tipe Penugasan *
+                </label>
+                <select name="tipe_penugasan" style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px; font-size: 14px; background: white;">
+                    <option value="keduanya" {{ old('tipe_penugasan', 'keduanya') === 'keduanya' ? 'selected' : '' }}>Penagihan & Pengambilan Sampah</option>
+                    <option value="penagihan" {{ old('tipe_penugasan') === 'penagihan' ? 'selected' : '' }}>Khusus Penagihan Retribusi</option>
+                    <option value="pengambilan" {{ old('tipe_penugasan') === 'pengambilan' ? 'selected' : '' }}>Khusus Pengambilan Sampah / TPS</option>
+                </select>
+                @error('tipe_penugasan')<small style="color: #ef4444; font-size: 12px;">{{ $message }}</small>@enderror
+            </div>
         </div>
 
         <div style="display: flex; gap: 10px; align-items: center; margin-top: 20px;">

@@ -20,6 +20,12 @@
         </div>
     @endif
 
+    @if(session('error'))
+        <div style="background: #fee2e2; color: #991b1b; padding: 10px 15px; border-radius: 6px; margin-bottom: 20px; font-size: 14px;">
+            {{ session('error') }}
+        </div>
+    @endif
+
     <table style="width: 100%; border-collapse: collapse; text-align: left;">
         <thead>
             <tr style="background: #f9fafb; border-bottom: 2px solid #e5e7eb;">
@@ -30,10 +36,9 @@
             </tr>
         </thead>
         <tbody>
-            <!-- Nama variabel diubah menjadi $jenisRetribusi di sini -->
-            @foreach($jenisRetribusi as $index => $item)
+            @forelse($jenisRetribusi as $index => $item)
                 <tr style="border-bottom: 1px solid #e5e7eb;">
-                    <td style="padding: 12px;">{{ $index + 1 }}</td>
+                    <td style="padding: 12px;">{{ $jenisRetribusi->firstItem() + $index }}</td>
                     <td style="padding: 12px; font-weight: bold;">{{ $item->kode }}</td>
                     <td style="padding: 12px;">{{ $item->nama }}</td>
                     <td style="padding: 12px; text-align: center;">
@@ -54,8 +59,16 @@
                         @endif
                     </td>
                 </tr>
-            @endforeach
+            @empty
+                <tr>
+                    <td colspan="4" style="padding: 16px; text-align: center; color: #6b7280;">Belum ada data jenis retribusi.</td>
+                </tr>
+            @endforelse
         </tbody>
     </table>
+
+    <div style="margin-top: 20px;">
+        {{ $jenisRetribusi->links() }}
+    </div>
 </div>
 @endsection

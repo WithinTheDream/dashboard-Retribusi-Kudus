@@ -35,12 +35,23 @@
         <button type="submit" style="background: #2563eb; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
             Tampilkan
         </button>
+
+        @if(auth()->user()->hasPermission('laporan.export'))
+            <a href="{{ route('admin.laporan.index', ['bulan' => $bulan, 'tahun' => $tahun, 'export' => 'csv']) }}" style="background: #059669; color: white; padding: 10px 18px; border-radius: 6px; text-decoration: none; font-weight: 500; font-size: 14px;">
+                Export CSV
+            </a>
+        @endif
     </form>
 
-    <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 15px; margin-bottom: 25px;">
+    <div style="display: grid; grid-template-columns: repeat(5, 1fr); gap: 15px; margin-bottom: 25px;">
         <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 15px; border-radius: 8px;">
-            <div style="font-size: 13px; color: #1d4ed8; font-weight: bold;">Total Tagihan</div>
+            <div style="font-size: 13px; color: #1d4ed8; font-weight: bold;">Total Tagihan Aktif</div>
             <div style="font-size: 22px; font-weight: bold; color: #1e3a8a; margin-top: 5px;">{{ $rekap['total_tagihan'] }}</div>
+        </div>
+
+        <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 15px; border-radius: 8px;">
+            <div style="font-size: 13px; color: #1d4ed8; font-weight: bold;">Tagihan Lunas</div>
+            <div style="font-size: 22px; font-weight: bold; color: #1e3a8a; margin-top: 5px;">{{ $rekap['total_tagihan_lunas'] }}</div>
         </div>
 
         <div style="background: #eff6ff; border: 1px solid #bfdbfe; padding: 15px; border-radius: 8px;">

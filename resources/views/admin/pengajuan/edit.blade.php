@@ -1,11 +1,11 @@
 @extends('layouts.admin')
 
-@section('title', 'Edit Pengajuan - Retribusi Sampah Kudus')
-@section('page-title', 'Edit Pengajuan Retribusi')
+@section('title', 'Review & Edit Pengajuan - Retribusi Sampah Kudus')
+@section('page-title', 'Review & Edit Pengajuan Retribusi')
 
 @section('content')
-<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
-    <h3 style="font-size: 18px; font-weight: bold; color: #1f2937; margin-bottom: 20px;">Form Edit Pengajuan</h3>
+<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); margin-bottom: 20px;">
+    <h3 style="font-size: 18px; font-weight: bold; color: #1f2937; margin-bottom: 20px;">Form Review & Edit Pengajuan</h3>
 
     <form action="{{ route('admin.pengajuan.update', $pengajuan) }}" method="POST">
         @csrf
@@ -96,28 +96,52 @@
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 15px;">
             <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">RT</label>
+                <label style="font-weight: bold; margin-bottom: 5px; display: block;">RT (3 digit)</label>
                 <input type="text" name="rt" value="{{ old('rt', $pengajuan->rt) }}" maxlength="3" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
                 @error('rt')<small style="color: red;">{{ $message }}</small>@enderror
             </div>
 
             <div>
-                <label style="font-weight: bold; margin-bottom: 5px; display: block;">RW</label>
+                <label style="font-weight: bold; margin-bottom: 5px; display: block;">RW (3 digit)</label>
                 <input type="text" name="rw" value="{{ old('rw', $pengajuan->rw) }}" maxlength="3" required style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
                 @error('rw')<small style="color: red;">{{ $message }}</small>@enderror
             </div>
         </div>
 
         <div style="margin-bottom: 20px;">
-            <label style="font-weight: bold; margin-bottom: 5px; display: block;">Titik Koordinat Google Maps (Latitude, Longitude)</label>
+            <label style="font-weight: bold; margin-bottom: 5px; display: block;">Titik Koordinat (Latitude, Longitude)</label>
             @php
-                $currentCoord = ($pengajuan->lat && $pengajuan->lokasi_long) ? $pengajuan->lat . ', ' . $pengajuan->lokasi_long : '';
+                $currentCoord = ($pengajuan->latitude !== null && $pengajuan->longitude !== null)
+                    ? $pengajuan->latitude . ', ' . $pengajuan->longitude
+                    : '';
             @endphp
             <input type="text" name="koordinat" value="{{ old('koordinat', $currentCoord) }}" required placeholder="Contoh: -6.804825, 110.840660" style="display: block; width: 100%; padding: 10px; border: 1px solid #d1d5db; border-radius: 6px;">
-            <small style="color: #6b7280; display: block; margin-top: 4px;">Cukup salin & tempel titik koordinat dari Google Maps (format: lat, long)</small>
-            @error('lat')<small style="color: red; display: block;">{{ $message }}</small>@enderror
-            @error('lokasi_long')<small style="color: red; display: block;">{{ $message }}</small>@enderror
-            @error('koordinat')<small style="color: red; display: block;">{{ $message }}</small>@enderror
+            @error('latitude')<small style="color: red; display: block;">{{ $message }}</small>@enderror
+            @error('longitude')<small style="color: red; display: block;">{{ $message }}</small>@enderror
+        </div>
+
+        {{-- Preview Dokumen Identitas (Private Storage — Terlindungi Auth & Permission) --}}
+        <div style="margin-bottom: 20px; padding: 16px; background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <h4 style="font-size: 15px; font-weight: bold; margin-bottom: 10px; color: #1e293b;">Dokumen Persyaratan (Private Storage)</h4>
+            @if($pengajuan->dokumen->isEmpty())
+                <p style="font-size: 13px; color: #64748b;">Tidak ada dokumen yang diunggah.</p>
+            @else
+                <div style="display: flex; flex-wrap: wrap; gap: 16px;">
+                    @foreach($pengajuan->dokumen as $doc)
+                        <div style="border: 1px solid #cbd5e1; border-radius: 8px; padding: 10px; background: white; width: 240px;">
+                            <div style="font-size: 12px; font-weight: bold; color: #334155; margin-bottom: 8px;">
+                                {{ $doc->jenis_dokumen }}
+                            </div>
+                            <a href="{{ route('admin.pengajuan.dokumen', $doc) }}" target="_blank" rel="noopener">
+                                <img src="{{ route('admin.pengajuan.dokumen', $doc) }}" alt="Dokumen {{ $doc->jenis_dokumen }}" style="width: 100%; max-height: 150px; object-fit: cover; border-radius: 6px; border: 1px solid #e2e8f0;" onerror="this.style.display='none'">
+                                <div style="margin-top: 8px; font-size: 12px; color: #2563eb; font-weight: 600;">
+                                    Buka Dokumen ({{ $doc->jenis_dokumen }}) →
+                                </div>
+                            </a>
+                        </div>
+                    @endforeach
+                </div>
+            @endif
         </div>
 
         <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px; margin-bottom: 20px;">
@@ -141,7 +165,7 @@
         </div>
 
         <button type="submit" style="background: #2563eb; color: white; padding: 10px 20px; border: none; border-radius: 6px; cursor: pointer; font-weight: 500;">
-            Update
+            Simpan Perubahan
         </button>
         <a href="{{ route('admin.pengajuan.index') }}" style="margin-left: 10px; color: #4b5563; text-decoration: none;">
             Batal
@@ -149,10 +173,39 @@
     </form>
 </div>
 
+{{-- Histori Pengajuan --}}
+<div style="background: white; padding: 25px; border-radius: 8px; box-shadow: 0 1px 3px rgba(0,0,0,0.1);">
+    <h4 style="font-size: 16px; font-weight: bold; color: #1f2937; margin-bottom: 15px;">Riwayat Status Pengajuan</h4>
+    @if($pengajuan->histori->isEmpty())
+        <p style="font-size: 13px; color: #6b7280;">Belum ada riwayat perubahan status.</p>
+    @else
+        <table style="width: 100%; border-collapse: collapse; text-align: left; font-size: 13px;">
+            <thead>
+                <tr style="background: #f9fafb; border-bottom: 1px solid #e5e7eb;">
+                    <th style="padding: 10px;">Waktu</th>
+                    <th style="padding: 10px;">Status</th>
+                    <th style="padding: 10px;">Catatan</th>
+                    <th style="padding: 10px;">Diproses Oleh</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($pengajuan->histori as $h)
+                    <tr style="border-bottom: 1px solid #f1f5f9;">
+                        <td style="padding: 10px;">{{ $h->created_at?->format('d M Y H:i') }}</td>
+                        <td style="padding: 10px; font-weight: bold;">{{ ucfirst($h->status) }}</td>
+                        <td style="padding: 10px;">{{ $h->catatan ?? '-' }}</td>
+                        <td style="padding: 10px;">{{ $h->user?->nama_lengkap ?? '-' }}</td>
+                    </tr>
+                @endforeach
+            </tbody>
+        </table>
+    @endif
+</div>
 @endsection
 
 @push('scripts')
 <script>
+    const initialDesaId = @json(old('desa_id', $pengajuan->desa_id));
     document.getElementById('kecamatan_id').addEventListener('change', function() {
         const kecamatanId = this.value;
         const desaSelect = document.getElementById('desa_id');
@@ -169,7 +222,7 @@
             .then(data => {
                 let options = '<option value="">-- Pilih Desa --</option>';
                 data.forEach(desa => {
-                    const selected = desa.id == {{ old('desa_id', $pengajuan->desa_id) }} ? 'selected' : '';
+                    const selected = String(desa.id) === String(initialDesaId ?? '') ? 'selected' : '';
                     options += `<option value="${desa.id}" ${selected}>${desa.desa}</option>`;
                 });
                 desaSelect.innerHTML = options;

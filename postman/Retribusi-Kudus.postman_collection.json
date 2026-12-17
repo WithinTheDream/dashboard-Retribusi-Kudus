@@ -1,0 +1,315 @@
+{
+  "info": {
+    "name": "Retribusi Sampah Kudus API (Complete Testing Suite)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Collection lengkap untuk pengujian manual & security API Laravel Retribusi Sampah Kabupaten Kudus (environment local/testing)."
+  },
+  "item": [
+    {
+      "name": "1. Public & Master Data",
+      "item": [
+        {
+          "name": "GET Master Jenis Retribusi",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{api_base}}/master/jenis-retribusi" }
+        },
+        {
+          "name": "GET Master Kecamatan",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{api_base}}/master/kecamatan" }
+        },
+        {
+          "name": "GET Master Desa by Kecamatan 1",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{api_base}}/master/desa/1" }
+        },
+        {
+          "name": "GET Banners Aktif",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{api_base}}/banners" }
+        }
+      ]
+    },
+    {
+      "name": "2. Auth & Profile",
+      "item": [
+        {
+          "name": "POST Register Warga (Valid)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nama_lengkap\": \"Warga Uji Postman\",\n  \"username\": \"warga_postman_01\",\n  \"email\": \"warga.postman01@retribusikudus.test\",\n  \"password\": \"Password123!\",\n  \"no_hp\": \"081299990001\"\n}" },
+            "url": "{{api_base}}/register"
+          }
+        },
+        {
+          "name": "POST Register Warga (Negative - Tanpa no_hp -> 422)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"nama_lengkap\": \"Warga Tanpa HP\",\n  \"username\": \"warga_nohp\",\n  \"email\": \"nohp@retribusikudus.test\",\n  \"password\": \"Password123!\"\n}" },
+            "url": "{{api_base}}/register"
+          }
+        },
+        {
+          "name": "POST Login Warga A (Save Token)",
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.token) pm.environment.set('warga_token', j.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email_or_username\": \"qa_warga_a\",\n  \"password\": \"{{test_password}}\"\n}" },
+            "url": "{{api_base}}/login"
+          }
+        },
+        {
+          "name": "POST Login Warga B (Save Token)",
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.token) pm.environment.set('warga_b_token', j.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email_or_username\": \"qa_warga_b\",\n  \"password\": \"{{test_password}}\"\n}" },
+            "url": "{{api_base}}/login"
+          }
+        },
+        {
+          "name": "POST Login Petugas A - Bae (Save Token)",
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.token) pm.environment.set('petugas_a_token', j.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email_or_username\": \"qa_petugas_a\",\n  \"password\": \"{{test_password}}\"\n}" },
+            "url": "{{api_base}}/login"
+          }
+        },
+        {
+          "name": "POST Login Petugas B - Dawe Penagihan Only (Save Token)",
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.token) pm.environment.set('petugas_b_token', j.data.token);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email_or_username\": \"qa_petugas_b\",\n  \"password\": \"{{test_password}}\"\n}" },
+            "url": "{{api_base}}/login"
+          }
+        },
+        {
+          "name": "POST Login Admin di Mobile (Negative -> 403)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email_or_username\": \"qa_admindinas\",\n  \"password\": \"{{test_password}}\"\n}" },
+            "url": "{{api_base}}/login"
+          }
+        },
+        {
+          "name": "GET Profile (Warga A)",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }], "url": "{{api_base}}/profile" }
+        },
+        {
+          "name": "POST Change Password",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_b_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"current_password\": \"{{test_password}}\",\n  \"new_password\": \"NewPass123!\",\n  \"new_password_confirmation\": \"NewPass123!\"\n}" },
+            "url": "{{api_base}}/change-password"
+          }
+        },
+        {
+          "name": "POST Logout",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_b_token}}" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{api_base}}/logout"
+          }
+        }
+      ]
+    },
+    {
+      "name": "3. FCM & Notification Preferences",
+      "item": [
+        {
+          "name": "POST Register FCM Token",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fcm_token\": \"qa-fcm-device-token-001\",\n  \"device_name\": \"Pixel Emulator QA\",\n  \"platform\": \"android\"\n}" },
+            "url": "{{api_base}}/fcm-token"
+          }
+        },
+        {
+          "name": "GET Notification Preferences",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }], "url": "{{api_base}}/notification-preferences" }
+        },
+        {
+          "name": "PUT Update Notification Preferences",
+          "request": {
+            "method": "PUT",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"notif_tagihan\": true,\n  \"notif_status\": true,\n  \"notif_pembayaran\": true,\n  \"notif_pengambilan\": false\n}" },
+            "url": "{{api_base}}/notification-preferences"
+          }
+        },
+        {
+          "name": "DELETE Revoke FCM Token",
+          "request": {
+            "method": "DELETE",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"fcm_token\": \"qa-fcm-device-token-001\"\n}" },
+            "url": "{{api_base}}/fcm-token"
+          }
+        }
+      ]
+    },
+    {
+      "name": "4. Warga Endpoints",
+      "item": [
+        {
+          "name": "GET Warga Dashboard",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }], "url": "{{api_base}}/warga/dashboard" }
+        },
+        {
+          "name": "GET Status Pengajuan Warga",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }], "url": "{{api_base}}/warga/pengajuan/status" }
+        },
+        {
+          "name": "GET Preview Dokumen KTP Milik Sendiri (200)",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }], "url": "{{api_base}}/warga/pengajuan/dokumen/{{dokumen_id_warga_a}}" }
+        },
+        {
+          "name": "GET Preview Dokumen KTP Warga Lain (IDOR -> 403)",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_b_token}}" }], "url": "{{api_base}}/warga/pengajuan/dokumen/{{dokumen_id_warga_a}}" }
+        },
+        {
+          "name": "POST Midtrans Snap Token (Warga A)",
+          "event": [{ "listen": "test", "script": { "exec": ["const j = pm.response.json(); if (j.data && j.data.order_id) pm.environment.set('midtrans_order_id', j.data.order_id);"] } }],
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tagihan_id\": {{tagihan_id_bae}}\n}" },
+            "url": "{{api_base}}/warga/pembayaran/midtrans/snap-token"
+          }
+        },
+        {
+          "name": "POST Midtrans Finish Check (Server-Side Status)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tagihan_id\": {{tagihan_id_bae}},\n  \"order_id\": \"{{midtrans_order_id}}\"\n}" },
+            "url": "{{api_base}}/warga/pembayaran/midtrans/finish"
+          }
+        }
+      ]
+    },
+    {
+      "name": "5. Petugas Endpoints",
+      "item": [
+        {
+          "name": "GET Tagihan Wilayah Petugas A (Bae)",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{petugas_a_token}}" }], "url": "{{api_base}}/petugas/tagihan" }
+        },
+        {
+          "name": "POST Pembayaran Tunai (Idempotent)",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{petugas_a_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tagihan_id\": {{tagihan_id_bae}},\n  \"idempotency_key\": \"postman-idem-0001\"\n}" },
+            "url": "{{api_base}}/petugas/pembayaran/tunai"
+          }
+        },
+        {
+          "name": "GET Rekap Setoran Petugas A",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{petugas_a_token}}" }], "url": "{{api_base}}/petugas/setoran/rekap" }
+        },
+        {
+          "name": "POST Submit Setoran Petugas A",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{petugas_a_token}}" }],
+            "body": { "mode": "raw", "raw": "{}" },
+            "url": "{{api_base}}/petugas/setoran/submit"
+          }
+        },
+        {
+          "name": "GET Daftar TPS Petugas A",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{petugas_a_token}}" }], "url": "{{api_base}}/petugas/tps" }
+        },
+        {
+          "name": "GET Rute Warga Petugas A",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{petugas_a_token}}" }], "url": "{{api_base}}/petugas/rute-warga?tps_id={{tps_id_bae}}" }
+        },
+        {
+          "name": "POST Scan QR Warga Valid",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{petugas_a_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"qr_code\": \"{{qr_warga_a}}\"\n}" },
+            "url": "{{api_base}}/petugas/scan-qr"
+          }
+        },
+        {
+          "name": "POST Catat Pengambilan Sampah Warga",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{petugas_a_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"wajib_retribusi_id\": {{wr_id_bae}},\n  \"volume_sampah\": \"normal\",\n  \"catatan\": \"Diambil via Postman test\",\n  \"metode_verifikasi\": \"qr_scan\"\n}" },
+            "url": "{{api_base}}/petugas/pengambilan-sampah"
+          }
+        }
+      ]
+    },
+    {
+      "name": "6. Security & Negative Tests",
+      "item": [
+        {
+          "name": "No Token -> 401",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }], "url": "{{api_base}}/profile" }
+        },
+        {
+          "name": "Invalid Token -> 401",
+          "request": { "method": "GET", "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Authorization", "value": "Bearer invalid-token-123" }], "url": "{{api_base}}/profile" }
+        },
+        {
+          "name": "Cross-Role: Warga call Petugas Tunai -> 403",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{warga_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tagihan_id\": {{tagihan_id_bae}}\n}" },
+            "url": "{{api_base}}/petugas/pembayaran/tunai"
+          }
+        },
+        {
+          "name": "Cross-Territory IDOR: Petugas B (Dawe) pay Bae Tagihan -> 403",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{petugas_b_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tagihan_id\": {{tagihan_id_bae}}\n}" },
+            "url": "{{api_base}}/petugas/pembayaran/tunai"
+          }
+        },
+        {
+          "name": "Cancelled Tagihan Payment -> 422",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{petugas_a_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"tagihan_id\": {{tagihan_id_batal}}\n}" },
+            "url": "{{api_base}}/petugas/pembayaran/tunai"
+          }
+        },
+        {
+          "name": "Invalid QR Code -> 404",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }, { "key": "Authorization", "value": "Bearer {{petugas_a_token}}" }],
+            "body": { "mode": "raw", "raw": "{\n  \"qr_code\": \"INVALID-QR-TEST-999\"\n}" },
+            "url": "{{api_base}}/petugas/scan-qr"
+          }
+        },
+        {
+          "name": "Midtrans Webhook Invalid Signature -> 403",
+          "request": {
+            "method": "POST",
+            "header": [{ "key": "Accept", "value": "application/json" }, { "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"order_id\": \"{{midtrans_order_id}}\",\n  \"status_code\": \"200\",\n  \"gross_amount\": \"15000.00\",\n  \"transaction_status\": \"settlement\",\n  \"signature_key\": \"fake-signature-must-fail\"\n}" },
+            "url": "{{base_url}}/api/midtrans/webhook"
+          }
+        }
+      ]
+    }
+  ]
+}

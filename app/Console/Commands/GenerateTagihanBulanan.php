@@ -2,50 +2,49 @@
 
 namespace App\Console\Commands;
 
-use Illuminate\Console\Command;
-use App\Models\WajibRetribusi;
 use App\Models\Tagihan;
+use App\Models\Tarif;
+use App\Models\WajibRetribusi;
+use App\Services\FcmNotificationService;
 use Carbon\Carbon;
+use Illuminate\Console\Command;
 
 class GenerateTagihanBulanan extends Command
 {
-    /**
-     * The name and signature of the console command.
-     *
-     * @var string
-     */
     protected $signature = 'tagihan:generate {--month=} {--year=}';
 
-    /**
-     * The console command description.
-     *
-     * @var string
-     */
-    protected $description = 'Generate tagihan bulanan untuk semua wajib retribusi yang aktif';
+    protected $description = 'Generate tagihan bulanan untuk semua wajib retribusi aktif menggunakan tarif aktif sesuai periode';
 
-    /**
-     * Execute the console command.
-     */
-    public function handle()
+    public function handle(FcmNotificationService $fcm): int
     {
-        $bulan = $this->option('month') ?? Carbon::now()->month;
-        $tahun = $this->option('year') ?? Carbon::now()->year;
+        $bulan = $this->option('month') !== null ? (int) $this->option('month') : Carbon::now()->month;
+        $tahun = $this->option('year') !== null ? (int) $this->option('year') : Carbon::now()->year;
 
-        $this->info("Memulai proses generate tagihan untuk Bulan: {$bulan}, Tahun: {$tahun}");
+        if ($bulan < 1 || $bulan > 12 || $tahun < 2020 || $tahun > 2099) {
+            $this->error("Parameter bulan ({$bulan}) atau tahun ({$tahun}) tidak valid.");
 
-        // Ambil wajib retribusi yang aktif
-        $wajibRetribusis = WajibRetribusi::with('jenisRetribusi.tarifs')->where('status_aktif', true)->get();
+            return self::FAILURE;
+        }
+
+        $this->info("Memulai generate tagihan untuk Bulan: {$bulan}, Tahun: {$tahun}");
+
+        $wajibRetribusis = WajibRetribusi::with('jenisRetribusi')
+            ->where('status_aktif', true)
+            ->orderBy('id')
+            ->get();
 
         if ($wajibRetribusis->isEmpty()) {
-            $this->warn("Tidak ada data wajib retribusi yang aktif.");
-            return;
+            $this->warn('Tidak ada data wajib retribusi yang aktif.');
+
+            return self::SUCCESS;
         }
 
         $countCreated = 0;
         $countSkipped = 0;
+        $countNoTarif = 0;
+        $tarifCache = [];
 
         foreach ($wajibRetribusis as $wr) {
-            // Cek apakah tagihan untuk bulan dan tahun ini sudah ada
             $exists = Tagihan::where('wajib_retribusi_id', $wr->id)
                 ->where('bulan', $bulan)
                 ->where('tahun', $tahun)
@@ -53,35 +52,61 @@ class GenerateTagihanBulanan extends Command
 
             if ($exists) {
                 $countSkipped++;
+
                 continue;
             }
 
-            // Dapatkan nominal tarif yang aktif saat ini (Asumsikan tarif pertama atau terbaru)
-            // Di sistem nyata mungkin ada logic tanggal_mulai/tanggal_selesai
-            $tarif = $wr->jenisRetribusi->tarifs->first();
-            
-            if (!$tarif) {
-                $this->error("Wajib Retribusi ID {$wr->id} ({$wr->nama_lengkap}) tidak memiliki tarif valid pada jenis retribusinya. Melewati...");
+            $jenisId = (int) $wr->jenis_retribusi_id;
+            if (! array_key_exists($jenisId, $tarifCache)) {
+                $tarifCache[$jenisId] = Tarif::resolveActiveTarif($jenisId, $tahun);
+            }
+
+            $tarif = $tarifCache[$jenisId];
+            if (! $tarif || $tarif->nominal <= 0) {
+                $countNoTarif++;
+                $this->warn("Melewati WR #{$wr->id} ({$wr->nama_lengkap}): tidak ada tarif aktif periode <= {$tahun} untuk jenis retribusi ID {$jenisId}.");
+
                 continue;
             }
 
-            // Generate nomor tagihan unik
-            $nomorTagihan = 'INV-' . $tahun . str_pad($bulan, 2, '0', STR_PAD_LEFT) . '-' . str_pad($wr->id, 6, '0', STR_PAD_LEFT);
+            $nomorTagihan = self::formatNomorTagihan($tahun, $bulan, $wr->id);
 
-            Tagihan::create([
-                'nomor_tagihan' => $nomorTagihan,
-                'wajib_retribusi_id' => $wr->id,
-                'bulan' => $bulan,
-                'tahun' => $tahun,
-                'nominal' => $tarif->nominal,
-                'status' => 'belum_bayar',
-            ]);
+            $tagihan = Tagihan::firstOrCreate(
+                [
+                    'wajib_retribusi_id' => $wr->id,
+                    'bulan' => $bulan,
+                    'tahun' => $tahun,
+                ],
+                [
+                    'nomor_tagihan' => $nomorTagihan,
+                    'nominal' => $tarif->nominal,
+                    'status' => 'belum_bayar',
+                ]
+            );
 
-            $countCreated++;
+            if ($tagihan->wasRecentlyCreated) {
+                $countCreated++;
+                if ($wr->user_id) {
+                    $fcm->sendToUser(
+                        $wr->user_id,
+                        FcmNotificationService::TYPE_TAGIHAN,
+                        'Tagihan Retribusi Baru',
+                        "Tagihan retribusi bulan {$bulan}/{$tahun} sebesar Rp ".number_format($tarif->nominal, 0, ',', '.').' telah terbit.',
+                        ['tagihan_id' => $tagihan->id, 'nomor_tagihan' => $tagihan->nomor_tagihan]
+                    );
+                }
+            } else {
+                $countSkipped++;
+            }
         }
 
-        $this->info("Proses selesai.");
-        $this->info("Tagihan berhasil dibuat: {$countCreated}");
-        $this->info("Tagihan dilewati (sudah ada): {$countSkipped}");
+        $this->info("Selesai. Dibuat: {$countCreated}, Dilewati (sudah ada): {$countSkipped}, Tanpa tarif aktif: {$countNoTarif}.");
+
+        return self::SUCCESS;
+    }
+
+    public static function formatNomorTagihan(int $tahun, int $bulan, int $wrId): string
+    {
+        return 'INV-'.$tahun.str_pad((string) $bulan, 2, '0', STR_PAD_LEFT).'-'.str_pad((string) $wrId, 6, '0', STR_PAD_LEFT);
     }
 }

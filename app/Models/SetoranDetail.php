@@ -8,6 +8,13 @@ class SetoranDetail extends Model
 {
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return [
+            'is_active' => 'boolean',
+        ];
+    }
+
     public function setoran()
     {
         return $this->belongsTo(Setoran::class, 'setoran_id');

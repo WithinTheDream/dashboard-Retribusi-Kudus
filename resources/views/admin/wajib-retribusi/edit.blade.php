@@ -141,6 +141,7 @@
 
 @push('scripts')
 <script>
+    const initialWrDesaId = @json(old('desa_id', $wajibRetribusi->desa_id));
     document.getElementById('kecamatan_id').addEventListener('change', function() {
         const kecamatanId = this.value;
         const desaSelect = document.getElementById('desa_id');
@@ -157,7 +158,7 @@
             .then(data => {
                 let options = '<option value="">-- Pilih Desa --</option>';
                 data.forEach(desa => {
-                    const selected = desa.id == {{ old('desa_id', $wajibRetribusi->desa_id) }} ? 'selected' : '';
+                    const selected = String(desa.id) === String(initialWrDesaId ?? '') ? 'selected' : '';
                     options += `<option value="${desa.id}" ${selected}>${desa.desa}</option>`;
                 });
                 desaSelect.innerHTML = options;

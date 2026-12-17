@@ -8,6 +8,15 @@ class Setoran extends Model
 {
     protected $guarded = ['id'];
 
+    protected function casts(): array
+    {
+        return [
+            'tanggal_setor' => 'date',
+            'waktu_verifikasi' => 'datetime',
+            'total_setoran' => 'float',
+        ];
+    }
+
     public function petugas()
     {
         return $this->belongsTo(User::class, 'user_id');
