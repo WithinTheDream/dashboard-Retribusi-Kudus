@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BannerController;
+use App\Http\Controllers\Admin\BroadcastNotificationController;
 use App\Http\Controllers\Admin\DashboardController;
 use App\Http\Controllers\Admin\JenisRetribusiController;
 use App\Http\Controllers\Admin\LaporanController;
@@ -52,8 +53,17 @@ Route::middleware(['auth', 'admin'])
             ->middleware('permission:dashboard.view')
             ->name('dashboard');
 
-        // 2. Data Master: Wilayah, Jenis Retribusi, Tarif, TPS
+        // 2. Data Master: Wilayah (Kecamatan & Desa), Jenis Retribusi, Tarif, TPS
         Route::resource('wilayah', WilayahController::class)->except(['show']);
+        Route::post('wilayah/{kecamatan}/desa', [WilayahController::class, 'storeDesa'])
+            ->middleware('permission:wilayah.create')
+            ->name('wilayah.desa.store');
+        Route::put('desa/{desa}', [WilayahController::class, 'updateDesa'])
+            ->middleware('permission:wilayah.update')
+            ->name('wilayah.desa.update');
+        Route::delete('desa/{desa}', [WilayahController::class, 'destroyDesa'])
+            ->middleware('permission:wilayah.delete')
+            ->name('wilayah.desa.destroy');
         Route::resource('jenis-retribusi', JenisRetribusiController::class)->except(['show']);
         Route::resource('tarif', TarifController::class)->except(['show']);
         Route::resource('tps', TpsController::class)->except(['show']);
@@ -93,14 +103,29 @@ Route::middleware(['auth', 'admin'])
         Route::get('laporan', [LaporanController::class, 'index'])
             ->middleware('permission:laporan.view')
             ->name('laporan.index');
+        Route::get('laporan/pdf', [LaporanController::class, 'exportPdf'])
+            ->middleware('permission:laporan.export')
+            ->name('laporan.pdf');
         Route::get('audit-logs', [AuditLogController::class, 'index'])
             ->middleware('permission:audit.view')
             ->name('audit-logs.index');
 
-        // 9. Sistem: Pengguna, Role, Banner & Pengaturan Siklus
+        // 9. Sistem: Pengguna, Role, Banner, Broadcast FCM & Pengaturan
         Route::resource('pengguna', PenggunaController::class)->except(['show']);
         Route::resource('roles', RoleController::class)->except(['show']);
         Route::resource('banners', BannerController::class)->except(['show']);
+        Route::get('broadcast', [BroadcastNotificationController::class, 'index'])
+            ->middleware('permission:broadcast.view')
+            ->name('broadcast.index');
+        Route::get('broadcast/create', [BroadcastNotificationController::class, 'create'])
+            ->middleware('permission:broadcast.create')
+            ->name('broadcast.create');
+        Route::get('broadcast/preview', [BroadcastNotificationController::class, 'preview'])
+            ->middleware('permission:broadcast.create')
+            ->name('broadcast.preview');
+        Route::post('broadcast', [BroadcastNotificationController::class, 'store'])
+            ->middleware('permission:broadcast.create')
+            ->name('broadcast.store');
         Route::get('pengaturan', [SettingController::class, 'index'])
             ->middleware('permission:pengaturan.view')
             ->name('pengaturan.index');

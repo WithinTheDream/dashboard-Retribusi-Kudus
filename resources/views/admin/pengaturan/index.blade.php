@@ -1,13 +1,13 @@
 @extends('layouts.admin')
 
-@section('title', 'Pengaturan Siklus Pengambilan - Retribusi Kudus')
-@section('page-title', 'Pengaturan Siklus Pengambilan Sampah')
+@section('title', 'Pengaturan Sistem & Kontak Layanan - Retribusi Kudus')
+@section('page-title', 'Pengaturan Siklus & Kontak Layanan')
 
 @section('content')
 <div class="page-head">
     <div class="page-head-copy">
-        <h1 class="page-title">Siklus Pengambilan Sampah</h1>
-        <p class="page-subtitle">Atur interval pengambilan global dan override eksplisit khusus untuk TPS tertentu.</p>
+        <h1 class="page-title">Pengaturan Siklus &amp; Kontak Help Center</h1>
+        <p class="page-subtitle">Atur interval pengambilan sampah serta informasi kontak resmi yang tampil pada Pusat Bantuan aplikasi mobile.</p>
     </div>
 </div>
 
@@ -114,9 +114,49 @@
         </div>
     </div>
 
+    <div class="ui-card">
+        <div class="ui-card-head">
+            <div>
+                <h2 class="ui-card-title">Kontak Resmi &amp; Help Center (Aplikasi Mobile)</h2>
+                <p class="panel-subtitle">Tersinkronisasi otomatis ke endpoint <code>GET /api/mobile/app-config</code>. Kosongkan WhatsApp/Email jika belum tersedia agar tidak menampilkan kontak fiktif.</p>
+            </div>
+            <span class="badge badge-blue">Public Config</span>
+        </div>
+        <div class="ui-card-body">
+            <div class="form-grid">
+                <div class="form-group col-span-full">
+                    <label class="form-label" for="nama_instansi">Nama Instansi / Dinas</label>
+                    <input type="text" id="nama_instansi" name="nama_instansi" value="{{ old('nama_instansi', $namaInstansi) }}" maxlength="200" class="form-control" {{ $canUpdate ? '' : 'disabled' }}>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="kontak_wa">Nomor WhatsApp Layanan Resmi (Opsional)</label>
+                    <input type="text" id="kontak_wa" name="kontak_wa" value="{{ old('kontak_wa', $kontakWa) }}" maxlength="30" placeholder="Contoh: 081234567890 atau 6281234567890" class="form-control tabular" {{ $canUpdate ? '' : 'disabled' }}>
+                    <span class="form-hint">Awalan <code>08</code> otomatis dinormalisasi ke <code>628</code>. Kosongkan untuk menyembunyikan tombol WhatsApp di aplikasi.</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="kontak_email">Email Pengaduan Resmi (Opsional)</label>
+                    <input type="email" id="kontak_email" name="kontak_email" value="{{ old('kontak_email', $kontakEmail) }}" maxlength="120" placeholder="Contoh: retribusi.pkplh@kuduskab.go.id" class="form-control" {{ $canUpdate ? '' : 'disabled' }}>
+                    <span class="form-hint">Kosongkan untuk menyembunyikan kontak email di aplikasi mobile.</span>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="alamat_kantor">Alamat Kantor Layanan</label>
+                    <input type="text" id="alamat_kantor" name="alamat_kantor" value="{{ old('alamat_kantor', $alamatKantor) }}" maxlength="255" class="form-control" {{ $canUpdate ? '' : 'disabled' }}>
+                </div>
+
+                <div class="form-group">
+                    <label class="form-label" for="jam_operasional">Jam Operasional Pelayanan</label>
+                    <input type="text" id="jam_operasional" name="jam_operasional" value="{{ old('jam_operasional', $jamOperasional) }}" maxlength="120" class="form-control" {{ $canUpdate ? '' : 'disabled' }}>
+                </div>
+            </div>
+        </div>
+    </div>
+
     @if($canUpdate)
         <div style="display: flex; justify-content: flex-end; gap: 10px; margin-top: 16px;">
-            <button type="submit" class="btn btn-primary">Simpan Pengaturan Siklus</button>
+            <button type="submit" class="btn btn-primary">Simpan Pengaturan Sistem</button>
         </div>
     @endif
 </form>

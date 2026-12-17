@@ -46,6 +46,7 @@
     $hasSystemMenu = $currentUser->hasPermission('users.view')
         || $currentUser->hasPermission('roles.view')
         || $currentUser->hasPermission('banner.view')
+        || $currentUser->hasPermission('broadcast.view')
         || $currentUser->hasPermission('pengaturan.view');
 @endphp
 
@@ -220,6 +221,7 @@
                     $isSysActive = request()->routeIs('admin.pengguna.*')
                         || request()->routeIs('admin.roles.*')
                         || request()->routeIs('admin.banners.*')
+                        || request()->routeIs('admin.broadcast.*')
                         || request()->routeIs('admin.pengaturan.*');
                 @endphp
                 <div class="dropdown-group {{ $isSysActive ? 'open' : '' }}" data-menu="sistem">
@@ -248,8 +250,12 @@
                             <a href="{{ route('admin.banners.index') }}" class="sub-nav-item {{ request()->routeIs('admin.banners.*') ? 'active' : '' }}">Banner Slideshow</a>
                         @endif
 
+                        @if($currentUser->hasPermission('broadcast.view'))
+                            <a href="{{ route('admin.broadcast.index') }}" class="sub-nav-item {{ request()->routeIs('admin.broadcast.*') ? 'active' : '' }}">Broadcast FCM</a>
+                        @endif
+
                         @if($currentUser->hasPermission('pengaturan.view'))
-                            <a href="{{ route('admin.pengaturan.index') }}" class="sub-nav-item {{ request()->routeIs('admin.pengaturan.*') ? 'active' : '' }}">Siklus Pengambilan</a>
+                            <a href="{{ route('admin.pengaturan.index') }}" class="sub-nav-item {{ request()->routeIs('admin.pengaturan.*') ? 'active' : '' }}">Siklus &amp; Kontak Layanan</a>
                         @endif
                     </div>
                 </div>

@@ -18,6 +18,8 @@ class FcmNotificationService
 
     public const TYPE_PENGAMBILAN = 'pengambilan';
 
+    public const TYPE_BROADCAST = 'broadcast';
+
     /**
      * Kirim notifikasi push FCM ke seluruh perangkat aktif milik user
      * apabila preferensi notifikasi user mengizinkannya.
@@ -116,6 +118,7 @@ class FcmNotificationService
             self::TYPE_STATUS => (bool) $pref->notif_status,
             self::TYPE_PEMBAYARAN => (bool) $pref->notif_pembayaran,
             self::TYPE_PENGAMBILAN => (bool) $pref->notif_pengambilan,
+            self::TYPE_BROADCAST => (bool) ($pref->notif_status || $pref->notif_tagihan || $pref->notif_pengambilan || $pref->notif_pembayaran),
             default => true,
         };
     }

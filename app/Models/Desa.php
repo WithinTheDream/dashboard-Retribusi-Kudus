@@ -22,4 +22,19 @@ class Desa extends Model
     {
         return $this->hasMany(WajibRetribusi::class);
     }
+
+    public function pengajuans(): HasMany
+    {
+        return $this->hasMany(PengajuanWajibRetribusi::class, 'desa_id');
+    }
+
+    public function tps(): HasMany
+    {
+        return $this->hasMany(Tps::class, 'desa_id');
+    }
+
+    public function penugasanWilayahs(): HasMany
+    {
+        return $this->hasMany(PenugasanWilayah::class, 'desa_id');
+    }
 }

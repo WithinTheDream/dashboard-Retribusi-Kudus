@@ -82,8 +82,11 @@ class PermissionSeeder extends Seeder
             ['name' => 'banner.update', 'display_name' => 'Mengubah Banner', 'module' => 'banner'],
             ['name' => 'banner.delete', 'display_name' => 'Menghapus Banner', 'module' => 'banner'],
 
-            ['name' => 'pengaturan.view', 'display_name' => 'Melihat Pengaturan Siklus', 'module' => 'pengaturan'],
-            ['name' => 'pengaturan.update', 'display_name' => 'Mengubah Pengaturan Siklus', 'module' => 'pengaturan'],
+            ['name' => 'pengaturan.view', 'display_name' => 'Melihat Pengaturan Sistem & Kontak', 'module' => 'pengaturan'],
+            ['name' => 'pengaturan.update', 'display_name' => 'Mengubah Pengaturan Sistem & Kontak', 'module' => 'pengaturan'],
+
+            ['name' => 'broadcast.view', 'display_name' => 'Melihat Riwayat Broadcast Notifikasi', 'module' => 'broadcast'],
+            ['name' => 'broadcast.create', 'display_name' => 'Mengirim Broadcast Notifikasi Massal', 'module' => 'broadcast'],
         ];
 
         foreach ($permissions as $permission) {
